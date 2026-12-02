@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { WORLD, ZONES } from '../core/defs.js';
-import { heightAt, zoneAt, roadX, ROAD_HALF_WIDTH, PARKWAY_BAND, fbm } from '../sim/terrain.js';
+import { heightAt, zoneAt, roadX, roadSide, ROAD_HALF_WIDTH, ROAD_END, PARKWAY_BAND, fbm } from '../sim/terrain.js';
 import { createMaterials, makeMacroTexture, makeRng } from './materials.js';
 
 const zoneDef = (id) => ZONES.find((z) => z.id === id);
@@ -38,8 +38,8 @@ export function fallbackWorld(seed = WORLD.seed) {
   }
   w.burrows.push({ x: 0, y: 0, h: heightAt(0, 0) });
   for (const [x, y] of [[-14, 10], [16, -12], [-8, -22], [20, 18]]) w.burrows.push({ x, y, h: heightAt(x, y) });
-  for (let y = -half; y <= half; y += 22) { const side = (Math.round(y / 22) & 1) ? 1 : -1, x = roadX(y) + side * (ROAD_HALF_WIDTH + 1.4); w.lamps.push({ x, y, h: heightAt(x, y), heading: side > 0 ? Math.PI : 0 }); }
-  for (let y = -half + 11; y <= half; y += 44) { const x = roadX(y) + 5.2; w.benches.push({ x, y, h: heightAt(x, y), heading: Math.PI }); }
+  for (let y = -ROAD_END + 4; y <= ROAD_END - 4; y += 22) { const side = (Math.round(y / 22) & 1) ? 1 : -1, p = roadSide(y, side * (ROAD_HALF_WIDTH + 1.4)); w.lamps.push({ x: p.x, y: p.y, h: heightAt(p.x, p.y), heading: side > 0 ? Math.PI : 0 }); }
+  for (let y = -ROAD_END + 11; y <= ROAD_END - 8; y += 44) { const p = roadSide(y, ROAD_HALF_WIDTH + 2.6); w.benches.push({ x: p.x, y: p.y, h: heightAt(p.x, p.y), heading: Math.PI }); }
   for (let a = 0; w.barrels.length < 14 && a < 400; a++) {
     const t = rnd() * 6.283, d = Math.sqrt(rnd()) * marsh.r * 0.85, x = marsh.x + Math.cos(t) * d, y = marsh.y + Math.sin(t) * d;
     if (heightAt(x, y) > WORLD.waterLevel - 0.05) w.barrels.push({ x, y, h: heightAt(x, y) });
@@ -120,7 +120,23 @@ function buildTerrain(mats, half, N) {
   return { mesh, hm, res, mat };
 }
 
+// Red-and-white "road closed" barriers where the asphalt stops short of the mountain rim (|y| = ROAD_END).
+function buildRoadEnds() {
+  const g = new THREE.Group(); g.name = 'roadEnds';
+  const red = new THREE.MeshStandardMaterial({ color: 0xd8262b, roughness: 0.5 }), white = new THREE.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.5 });
+  const post = new THREE.CylinderGeometry(0.07, 0.07, 1.1, 8), W = 2 * ROAD_HALF_WIDTH + 1.2, n = 8, seg = new THREE.BoxGeometry(W / n, 0.28, 0.08);
+  for (const end of [-1, 1]) {
+    const y = end * (ROAD_END - 0.3), p = roadSide(y, 0), b = new THREE.Group();
+    b.position.set(p.x, heightAt(p.x, p.y), -p.y); b.rotation.y = p.heading;
+    for (let i = 0; i < n; i++) { const m = new THREE.Mesh(seg, i & 1 ? white : red); m.position.set(-W / 2 + (i + 0.5) * (W / n), 0.85, 0); m.castShadow = true; b.add(m); }
+    for (const sx of [-W / 2 + 0.1, W / 2 - 0.1]) { const m = new THREE.Mesh(post, white); m.position.set(sx, 0.55, 0); m.castShadow = true; b.add(m); }
+    g.add(b);
+  }
+  return g;
+}
+
 function buildRoad(mats, half) {
+  half = Math.min(half, ROAD_END);   // the asphalt stops before the mountain rim (it used to climb it)
   const COLS = 5, step = 1, rows = Math.floor((2 * half) / step) + 1, pos = [], uv = [], idx = [];
   for (let r = 0; r < rows; r++) {
     const y = -half + r * step, cx = roadX(y), dx = (roadX(y + 0.5) - roadX(y - 0.5)) / 1, len = Math.hypot(dx, 1), px = 1 / len, py = -dx / len; // perpendicular in sim plane
@@ -314,6 +330,7 @@ export function buildWorld(ctx, world) {
   const mats = createMaterials(), R = resolveWorld(world), half = WORLD.half, uniforms = {};
   const T = buildTerrain(mats, half, 320); group.add(T.mesh);
   group.add(buildRoad(mats, half));
+  group.add(buildRoadEnds());
   buildForest(mats, R, group); buildBushesRocksFlowers(mats, R, group); buildProps(mats, R, group); buildBurrows(mats, R, group); buildMountains(mats, group);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(2 * half + 20, 2 * half + 20), mats.water); water.rotation.x = -Math.PI / 2; water.position.y = WORLD.waterLevel; water.name = 'water'; water.renderOrder = 2;
   if (mats.tex.water) mats.tex.water.repeat.set(70, 70);

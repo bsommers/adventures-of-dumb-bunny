@@ -27,6 +27,14 @@ const sstep = (e0, e1, v) => { const t = Math.min(1, Math.max(0, (v - e0) / (e1 
 export function roadX(y) { return 82 + 12 * Math.sin(y / 38) + 5 * Math.sin(y / 13 + 1.3); }
 export const ROAD_HALF_WIDTH = 3.2;   // asphalt half width; the park band (zone) is +-14 m
 export const PARKWAY_BAND = 14;
+/** The asphalt runs only between the mountain rims: |y| <= ROAD_END (the rim starts at WORLD.rimStart). */
+export const ROAD_END = WORLD.rimStart - 6;
+/** Point `off` metres to the side of the road centreline at y, measured perpendicular to the road (off > 0 = east side).
+ *  Use this (not roadX(y) + off) for anything placed beside the road: on the S-bends a horizontal offset can land on the asphalt. */
+export function roadSide(y, off) {
+  const dx = roadX(y + 0.5) - roadX(y - 0.5), len = Math.hypot(dx, 1);
+  return { x: roadX(y) + off / len, y: y - (dx / len) * off, heading: Math.atan2(-dx, 1) };
+}
 
 /** Distance-weighted blend helpers (0 outside, 1 at centre core). */
 function zoneWeight(z, x, y, core = 0.55) { const d = Math.hypot(x - z.x, y - z.y) / z.r; return 1 - sstep(core, 1, d); }
@@ -55,7 +63,7 @@ export function zoneAt(x, y) {
 }
 
 export const isWater = (x, y) => heightAt(x, y) < WORLD.waterLevel;
-export const onRoad = (x, y) => Math.abs(x - roadX(y)) < ROAD_HALF_WIDTH;
+export const onRoad = (x, y) => Math.abs(y) <= ROAD_END && Math.abs(x - roadX(y)) < ROAD_HALF_WIDTH;
 /** Lawn-mower stripes in the meadow (render uses it to tint grass; 4 m bands). */
 export const mowStripe = (x, y) => (Math.floor((x + 1000) / 4) & 1);
 /** Terrain normal (sim: slope; render: lighting). */

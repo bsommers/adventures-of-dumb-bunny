@@ -2,7 +2,7 @@
 // Exports: getWorld() -> world (trees, rocks, bushes, burrows, lamps, benches, barrels, flowers, den), hAt (cached bilinear ground
 // height), pushOut (circle collision vs trees/rocks/barrels/lamps), rnd (state rng), in-bush / in-burrow queries.
 import { WORLD, ZONES, CHAPTERS, TUNING } from '../core/defs.js';
-import { heightAt, zoneAt, roadX, ROAD_HALF_WIDTH } from './terrain.js';
+import { heightAt, zoneAt, roadX, roadSide, ROAD_HALF_WIDTH, ROAD_END } from './terrain.js';
 
 // ---- cached bilinear terrain height (terrain.heightAt is a handful of fbm calls: too slow for look-ahead rollouts) ----
 const G = 0.5, OFF = WORLD.half + 4, N = Math.ceil((2 * OFF) / G) + 2;
@@ -125,14 +125,16 @@ export function getWorld() {
   }
   // Filter after placement (not in okSpot) so the rng stream, and so the rest of the world, is unchanged.
   for (const list of [trees, rocks, bushes]) { let w = 0; for (const o of list) if (!inArena(o.x, o.y)) list[w++] = o; list.length = w; }
-  for (let y = -150; y <= 150; y += 14) {
-    const rx = roadX(y);
-    lamps.push({ x: rx + ROAD_HALF_WIDTH + 1.4, y, h: hAt(rx + ROAD_HALF_WIDTH + 1.4, y), heading: Math.PI });
-    lamps.push({ x: rx - ROAD_HALF_WIDTH - 1.4, y: y + 7, h: hAt(rx - ROAD_HALF_WIDTH - 1.4, y + 7), heading: 0 });
+  // Lamps and benches sit beside the asphalt (perpendicular offset, see roadSide), only where the road runs (|y| <= ROAD_END).
+  for (let y = -ROAD_END + 4; y <= ROAD_END - 4; y += 14) {
+    for (const [yy, off, heading] of [[y, ROAD_HALF_WIDTH + 1.4, Math.PI], [y + 7, -(ROAD_HALF_WIDTH + 1.4), 0]]) {
+      if (yy > ROAD_END - 4) continue;
+      const p = roadSide(yy, off); lamps.push({ x: p.x, y: p.y, h: hAt(p.x, p.y), heading });
+    }
   }
-  for (let y = -140, i = 0; y <= 140; y += 40, i++) {
-    const side = i & 1 ? 1 : -1, bx = roadX(y) + side * (ROAD_HALF_WIDTH + 2.6);
-    benches.push({ x: bx, y, h: hAt(bx, y), heading: side > 0 ? Math.PI : 0 });
+  for (let y = -ROAD_END + 8, i = 0; y <= ROAD_END - 8; y += 40, i++) {
+    const side = i & 1 ? 1 : -1, p = roadSide(y, side * (ROAD_HALF_WIDTH + 2.6));
+    benches.push({ x: p.x, y: p.y, h: hAt(p.x, p.y), heading: side > 0 ? Math.PI : 0 });
   }
   const mz = ZONES.find((z) => z.id === 'marsh');
   for (let a = 0; a < 2000 && barrels.length < 40; a++) {
