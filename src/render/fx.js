@@ -7,8 +7,21 @@ const MAXP = 600, MAXR = 6;
 export function createFx(parent) {
   const root = new THREE.Group(); root.name = 'FX'; parent.add(root);
   // --- particles
-  const geo = new THREE.IcosahedronGeometry(1, 0);
-  const mat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false });
+  // Soft round camera-facing quads (a low-poly icosahedron read as hexagons): radial-alpha texture + billboarding in the vertex shader.
+  const geo = new THREE.PlaneGeometry(2.4, 2.4);
+  const TS = 32, tex = new Uint8Array(TS * TS * 4);
+  for (let j = 0; j < TS; j++) for (let i = 0; i < TS; i++) {
+    const d = Math.hypot(i + 0.5 - TS / 2, j + 0.5 - TS / 2) / (TS / 2), a = Math.max(0, 1 - d), k = (j * TS + i) * 4;
+    tex[k] = tex[k + 1] = tex[k + 2] = 255; tex[k + 3] = Math.round(255 * Math.min(1, a * a * 1.8));
+  }
+  const soft = new THREE.DataTexture(tex, TS, TS, THREE.RGBAFormat); soft.needsUpdate = true; soft.magFilter = soft.minFilter = THREE.LinearFilter;
+  const mat = new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, toneMapped: false });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `
+      vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+      mvPosition.xy += position.xy * length(instanceMatrix[0].xyz);
+      gl_Position = projectionMatrix * mvPosition;`);
+  };
   const inst = new THREE.InstancedMesh(geo, mat, MAXP);
   inst.frustumCulled = false; inst.count = 0; inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   inst.setColorAt(0, new THREE.Color(1, 1, 1));

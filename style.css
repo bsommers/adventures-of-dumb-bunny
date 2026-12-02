@@ -122,7 +122,6 @@ html,body{margin:0;height:100%;background:#000;color:#2a1a0a;overflow:hidden;ove
 .toast.show { opacity: 1; }
 .vignette { position: absolute; inset: 0; transition: box-shadow .2s; }
 .vignette.glow { box-shadow: inset 0 0 90px 10px rgba(120,255,60,.45); } .vignette.hurt { box-shadow: inset 0 0 110px 20px rgba(255,40,40,.5); }
-.mutebtn { position: absolute; right: 10px; bottom: 10px; font-size: 22px; width: 44px; height: 44px; border-radius: 50%; border: 3px solid var(--ink); background: var(--cream); }
 .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(40,90,30,.72); pointer-events: auto; overflow: auto; padding: 12px; }
 .screen[hidden] { display: none; }
 .screen .card { max-width: min(640px, 94vw); max-height: 96vh; overflow: auto; text-align: center; background: var(--cream); border: 6px solid var(--ink); border-radius: 32px;
@@ -166,7 +165,6 @@ html,body{margin:0;height:100%;background:#000;color:#2a1a0a;overflow:hidden;ove
 .touch { height: calc(200px + env(safe-area-inset-bottom)); touch-action: none; }
 .touch .joy { left: calc(env(safe-area-inset-left) + 22px); bottom: calc(env(safe-area-inset-bottom) + 22px); }
 .tbtns { right: calc(env(safe-area-inset-right) + 18px); bottom: calc(env(safe-area-inset-bottom) + 60px); }
-.mutebtn { right: calc(env(safe-area-inset-right) + 10px); bottom: calc(env(safe-area-inset-bottom) + 10px); }
 .screen .card { max-height: 96vh; max-height: 96dvh; }
 .big.alt { background: var(--meadow); }
 .screen { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }

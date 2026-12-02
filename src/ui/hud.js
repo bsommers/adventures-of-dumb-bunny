@@ -69,12 +69,11 @@ export function createHud(root) {
   top.append(left, mid, right);
   const banner = h('div', 'banner'), toastEl = h('div', 'toast'), vignette = h('div', 'vignette');
   const touch = createTouch(root);
-  const muteBtn = h('button', 'mutebtn', ''); muteBtn.type = 'button'; muteBtn.hidden = true;
   const screen = h('div', 'screen'); screen.hidden = true;
   const bossBar = h('div', 'bossbar'), bossName = h('div', 'bossname', 'PERRING PARKWAY PETE'), bossTag = h('span', 'bosstag', 'ENRAGED');
   const bossPips = h('div', 'bosspips'); bossBar.append(bossName, bossPips); bossName.append(bossTag); bossBar.hidden = true;
   let bossKey = '', bossHp = -1;
-  root.append(vignette, top, bossBar, banner, toastEl, muteBtn, screen);
+  root.append(vignette, top, bossBar, banner, toastEl, screen);
 
   let paused = false, lastChapter = null, bannerT = 0, toastT = 0, doneShown = -1, heartKey = '';
 
@@ -144,6 +143,5 @@ export function createHud(root) {
     if (!open) { hide(); return; }
     overlay('pause', h('h1', null, 'Paused'), btn('Resume', () => { showPause(false); onResume?.(); }));
   }
-  return { update, toast, showTitle, showEnd, showPause, hideScreen: hide, setActive, isPaused: () => paused, touchInput: () => touch.input(), suppressTouch: (on) => touch.suppress?.(on),
-    setMuteButton(muted, onToggle) { muteBtn.hidden = false; muteBtn.textContent = muted ? '🔇' : '🔊'; muteBtn.onclick = onToggle; } };
+  return { update, toast, showTitle, showEnd, showPause, hideScreen: hide, setActive, isPaused: () => paused, touchInput: () => touch.input(), suppressTouch: (on) => touch.suppress?.(on) };
 }

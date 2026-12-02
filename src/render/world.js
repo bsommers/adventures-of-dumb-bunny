@@ -56,8 +56,9 @@ const arr = (a) => (Array.isArray(a) ? a : []);
 function resolveWorld(world) {
   const fb = fallbackWorld(), w = world && typeof world === 'object' ? world : {};
   const pick = (k, minCount = 1) => (arr(w[k]).length >= minCount ? w[k] : fb[k]);
-  return { trees: pick('trees'), rocks: pick('rocks'), bushes: pick('bushes'), burrows: pick('burrows'), lamps: pick('lamps'), benches: pick('benches'),
-    barrels: pick('barrels'), flowers: pick('flowers'), den: w.den && Number.isFinite(w.den.x) ? w.den : fb.den, usedFallback: !Array.isArray(w.trees) || w.trees.length === 0 };
+  const burrows = pick('burrows'), flowers = pick('flowers').filter((f) => !burrows.some((b) => Math.hypot(f.x - b.x, f.y - b.y) < 2.4));   // nothing grows in a hole
+  return { trees: pick('trees'), rocks: pick('rocks'), bushes: pick('bushes'), burrows, lamps: pick('lamps'), benches: pick('benches'),
+    barrels: pick('barrels'), flowers, den: w.den && Number.isFinite(w.den.x) ? w.den : fb.den, usedFallback: !Array.isArray(w.trees) || w.trees.length === 0 };
 }
 const gh = (o) => (Number.isFinite(o.h) ? o.h : heightAt(o.x, o.y));
 
@@ -91,7 +92,7 @@ function groundAt(x, y, h, slope, out, g) {
 }
 
 // ---------------------------------------------------------------- terrain + road
-function buildTerrain(mats, half, N) {
+function buildTerrain(mats, half, N, clear = []) {
   const res = N + 1, step = (2 * half) / N, pos = new Float32Array(res * res * 3), colr = new Float32Array(res * res * 3);
   const uv = new Float32Array(res * res * 2), uv1 = new Float32Array(res * res * 2), hm = new Float32Array(res * res * 4);
   const H = new Float32Array(res * res);
@@ -102,6 +103,7 @@ function buildTerrain(mats, half, N) {
     const hx = H[j * res + Math.min(res - 1, i + 1)] - H[j * res + Math.max(0, i - 1)], hy = H[Math.min(res - 1, j + 1) * res + i] - H[Math.max(0, j - 1) * res + i];
     const slope = Math.min(1, Math.hypot(hx, hy) / (2 * step) * 0.9);
     groundAt(x, y, h, slope, _c, g);
+    for (const c of clear) { const d = Math.hypot(x - c.x, y - c.y); if (d < c.r + 1) g.mask *= sstep(c.r, c.r + 1, d); }   // no grass growing out of burrow holes / the den mouth
     pos[k * 3] = x; pos[k * 3 + 1] = h; pos[k * 3 + 2] = -y;
     colr[k * 3] = _c.r; colr[k * 3 + 1] = _c.g; colr[k * 3 + 2] = _c.b;
     uv[k * 2] = (x + half) / (2 * half); uv[k * 2 + 1] = (y + half) / (2 * half); uv1[k * 2] = x / 6; uv1[k * 2 + 1] = y / 6;
@@ -328,7 +330,8 @@ function buildGrass(ctx, T, group, uniforms) {
 export function buildWorld(ctx, world) {
   const group = new THREE.Group(); group.name = 'world'; ctx.scene.add(group);
   const mats = createMaterials(), R = resolveWorld(world), half = WORLD.half, uniforms = {};
-  const T = buildTerrain(mats, half, 320); group.add(T.mesh);
+  const clear = [...R.burrows.map((b) => ({ x: b.x, y: b.y, r: Math.hypot(b.x, b.y) < 1 ? 2.1 : 1.6 })), ...(R.den ? [{ x: R.den.x, y: R.den.y, r: 3 }] : [])];
+  const T = buildTerrain(mats, half, 320, clear); group.add(T.mesh);
   group.add(buildRoad(mats, half));
   group.add(buildRoadEnds());
   buildForest(mats, R, group); buildBushesRocksFlowers(mats, R, group); buildProps(mats, R, group); buildBurrows(mats, R, group); buildMountains(mats, group);
