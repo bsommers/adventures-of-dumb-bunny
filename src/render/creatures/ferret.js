@@ -1,10 +1,10 @@
-// Parring: a long-bodied fencing ferret in a white jacket with a mesh mask and a foil. Faces +z, ~1.05 m tall.
+// Fencing Ferret: a long-bodied fencing ferret in a white jacket with a mesh mask and a foil. Faces +z, ~1.05 m tall.
 import * as THREE from 'three';
 import { furMat, stdMat, ell, cone, cyl, pivot, eye } from './kit.js';
 import { clamp, damp } from '../util.js';
 
-export function buildParring() {
-  const root = new THREE.Group(); root.name = 'Parring';
+export function buildFerret() {
+  const root = new THREE.Group(); root.name = 'Ferret';
   const brown = furMat(0x8a6240), cream = furMat(0xf0dcb8), dark = furMat(0x33261c);
   const jacket = new THREE.MeshPhysicalMaterial({ color: 0xf6f6f2, roughness: 0.7, sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xffffff) });
   const red = stdMat(0xd01c2a, { roughness: 0.45 });
@@ -51,11 +51,11 @@ export function buildParring() {
   ell(brown, 0.06, 0.06, 0.4, 0, 0, -0.35, tail);
   root.userData.rig = { body, head, ears, arms, foil, legs, tail };
   root.userData.ph = 0; root.userData.stun = 0; root.userData.lunge = 0;
-  root.userData.animate = animateParring;
+  root.userData.animate = animateFerret;
   return root;
 }
 
-export function animateParring(root, snap, t, dt) {
+export function animateFerret(root, snap, t, dt) {
   const u = root.userData, r = u.rig, st = snap.state, sp = snap.speed || 0;
   const moving = (st === 'patrol' || st === 'chase') && sp > 0.05;
   u.ph += dt * (3 + sp * 2);

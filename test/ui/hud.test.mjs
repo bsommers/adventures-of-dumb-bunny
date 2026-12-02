@@ -13,7 +13,7 @@ test('hearts', () => {
   assert.equal(heartsModel(9, 5).length, 5);
 });
 test('fox danger and glow', () => {
-  assert.equal(foxDanger({ enemies: [{ kind: 'pete', state: 'chase', alert: 1 }] }), 0);
+  assert.equal(foxDanger({ enemies: [{ kind: 'raccoon', state: 'chase', alert: 1 }] }), 0);
   assert.equal(foxDanger({ enemies: [{ kind: 'fox', state: 'hunt', alert: 0.2 }] }), 1);
   assert.equal(foxDanger({ enemies: [{ kind: 'fox', state: 'hunt', stunned: true }] }), 0);
   assert.equal(foxDanger(null), 0);
@@ -77,4 +77,13 @@ test('createHud runs on a minimal fake DOM', () => {
     hud.showEnd({ win: true }, { score: 5 }, () => {}); hud.toast('hi');
     assert.equal(hud.touchInput().jump, false);
   } finally { delete globalThis.document; }
+});
+
+test('boss bar model + boss music tension', async () => {
+  const { bossModel } = await import('../../src/ui/hud.js');
+  assert.equal(bossModel({ boss: null }), null);
+  const m = bossModel({ boss: { hp: 2, maxHp: 4, state: 'stalk', enraged: true } });
+  assert.equal(m.pct, 0.5); assert.equal(m.enraged, true); assert.equal(m.defeated, false);
+  assert.ok(tensionOf({ boss: { state: 'stalk' }, enemies: [] }) > 0.5);
+  assert.equal(tensionOf({ boss: { state: 'defeated' }, enemies: [] }), 0);
 });

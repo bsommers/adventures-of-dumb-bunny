@@ -1,10 +1,10 @@
-// Parkway Pete: chubby raccoon in a hi-vis vest, bandit mask, ringed tail. Faces +z, ~0.95 m tall.
+// Parkway Raccoon: chubby raccoon in a hi-vis vest, bandit mask, ringed tail. Faces +z, ~0.95 m tall.
 import * as THREE from 'three';
 import { furMat, stdMat, ell, cone, cyl, pivot, eye } from './kit.js';
 import { clamp, damp } from '../util.js';
 
-export function buildPete() {
-  const root = new THREE.Group(); root.name = 'ParkwayPete';
+export function buildRaccoon() {
+  const root = new THREE.Group(); root.name = 'ParkwayRaccoon';
   const grey = furMat(0x7d7f86), light = furMat(0xd8d6d0), dark = furMat(0x1e1f24);
   const vest = new THREE.MeshPhysicalMaterial({ color: 0xc8ff1a, roughness: 0.55, emissive: 0x4a6a00, emissiveIntensity: 0.35, sheen: 0.4 });
   const tape = new THREE.MeshStandardMaterial({ color: 0xe8e8e8, roughness: 0.25, metalness: 0.4, emissive: 0x555555 });
@@ -50,11 +50,11 @@ export function buildPete() {
   const hc = cone(new THREE.MeshStandardMaterial({ color: 0xff6a00, roughness: 0.5 }), 0.1, 0.24, 0, 0.12, 0, held); hc.rotation.x = 0; held.visible = false;
   root.userData.rig = { body, head, ears, arms, legs, tail: tl, held };
   root.userData.ph = 0; root.userData.stun = 0;
-  root.userData.animate = animatePete;
+  root.userData.animate = animateRaccoon;
   return root;
 }
 
-export function animatePete(root, snap, t, dt) {
+export function animateRaccoon(root, snap, t, dt) {
   const u = root.userData, r = u.rig, st = snap.state, sp = snap.speed || 0;
   const moving = (st === 'patrol' || st === 'chase') && sp > 0.05;
   u.ph += dt * (3 + sp * 2.2);

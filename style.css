@@ -91,3 +91,18 @@ body.crt #stage::after {
 .tb.on { transform: scale(.92); filter: brightness(1.2); }
 @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.5); } }
 @media (max-height: 480px) { .mini { width: 96px; height: 96px; } .hint { display: none; } .banner { top: 14%; } }
+
+/* boss health bar */
+.bossbar { position: absolute; top: max(150px, 21%); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; }
+.bossbar[hidden] { display: none; }
+.bossname { font-weight: 900; letter-spacing: .12em; font-size: clamp(18px, 3.2vw, 30px); color: #ffefe0; -webkit-text-stroke: 1.5px var(--ink, #2a1a0a); paint-order: stroke fill; text-shadow: 0 3px 0 #2a1a0a; }
+.bosstag { margin-left: .6em; font-size: .55em; background: #e01818; color: #fff; padding: 2px 8px; border-radius: 10px; letter-spacing: .08em; animation: bosspulse .5s infinite alternate; vertical-align: middle; }
+.bosstag[hidden] { display: none; }
+.bosspips { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.bosspips .pip { width: clamp(22px, 5vw, 44px); height: 16px; border: 3px solid #2a1a0a; border-radius: 8px; background: linear-gradient(#ff5a3a, #b81010); transition: background .2s, transform .2s; }
+.bosspips .pip.empty { background: #3a2a2a; }
+.bossbar.enraged .pip:not(.empty) { box-shadow: 0 0 10px #ff2010; }
+.bossbar.hit { animation: bosshit .4s; }
+.bossbar.defeated { opacity: .5; }
+@keyframes bosshit { 0% { transform: translateX(-50%) scale(1.15); filter: brightness(2); } 100% { transform: translateX(-50%) scale(1); filter: none; } }
+@keyframes bosspulse { from { opacity: .7; } to { opacity: 1; } }

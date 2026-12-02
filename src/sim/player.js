@@ -1,5 +1,6 @@
 // Player (Dumb Bunny) movement, hop, thump, damage, hiding. Pure functions over the plain-data state `s` (see game.js).
 import { TUNING, WORLD } from '../core/defs.js';
+import { thumpBoss } from './enemies.js';
 import { hAt, waterAt, pushOut, hidingAt, burrowAt, zoneAt } from './world.js';
 
 export const HOP_CLEAR = 0.7;      // hop height (m) above which ground attacks / cones pass underneath
@@ -24,16 +25,17 @@ export function hurtPlayer(s, c, amount, by, ignoreInv = false) {
 
 export function setState(p, st) { if (p.state !== st) { p.state = st; p.stateT = 0; } }
 
-/** Foot thump: stuns enemies in range; a Parring facing you (within parryArc) parries instead. */
+/** Foot thump: stuns enemies in range; a Ferret facing you (within parryArc) parries instead. */
 function doThump(s, c) {
   const p = s.player; let hits = 0;
   p.thumpCd = TUNING.thumpCooldown; setState(p, 'thump'); p.stateT = 0;
   for (const e of s.enemies) {
     const dx = e.x - p.x, dy = e.y - p.y;
     if (dx * dx + dy * dy > TUNING.thumpRadius * TUNING.thumpRadius || e.state === 'stunned') continue;
-    if (e.kind === 'parring' && e.state !== 'recover' && e.state !== 'parry') {
+    if (e.kind === 'boss') { thumpBoss(s, c, e); continue; } // never stunned
+    if (e.kind === 'ferret' && e.state !== 'recover' && e.state !== 'parry') {
       let da = Math.atan2(p.y - e.y, p.x - e.x) - e.heading; da = Math.atan2(Math.sin(da), Math.cos(da));
-      if (Math.abs(da) <= TUNING.parring.parryArc / 2) { e.state = 'parry'; e.stateT = 0; e.vx = e.vy = 0; c.emit('parry', { id: e.id }); continue; }
+      if (Math.abs(da) <= TUNING.ferret.parryArc / 2) { e.state = 'parry'; e.stateT = 0; e.vx = e.vy = 0; c.emit('parry', { id: e.id }); continue; }
     }
     e.state = 'stunned'; e.stateT = 0; e.prev = null; e.alert = 0; hits++;
     c.emit('stun', { id: e.id, kind: e.kind });

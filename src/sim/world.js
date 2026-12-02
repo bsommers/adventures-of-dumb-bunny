@@ -1,7 +1,7 @@
 // Static open-world layout + shared helpers for the sim (pure, deterministic, DOM-free). Same for every game seed (uses WORLD.seed).
 // Exports: getWorld() -> world (trees, rocks, bushes, burrows, lamps, benches, barrels, flowers, den), hAt (cached bilinear ground
 // height), pushOut (circle collision vs trees/rocks/barrels/lamps), rnd (state rng), in-bush / in-burrow queries.
-import { WORLD, ZONES } from '../core/defs.js';
+import { WORLD, ZONES, CHAPTERS, TUNING } from '../core/defs.js';
 import { heightAt, zoneAt, roadX, ROAD_HALF_WIDTH } from './terrain.js';
 
 // ---- cached bilinear terrain height (terrain.heightAt is a handful of fbm calls: too slow for look-ahead rollouts) ----
@@ -81,6 +81,9 @@ export function getWorld() {
     return true;
   };
   const claim = (x, y, r) => { const k = key(x, y); (sp.get(k) ?? sp.set(k, []).get(k)).push([x, y, r]); };
+  // Boss arenas (ch6) are kept open ground so the showdown has room to dodge and the camera can see Pete.
+  const ARENAS = CHAPTERS.filter((c) => c.objective.kind === 'boss').map((c) => c.objective), ARENA_CLEAR = TUNING.boss.arenaR + 8;
+  const inArena = (x, y) => ARENAS.some((o) => (x - o.x) ** 2 + (y - o.y) ** 2 < ARENA_CLEAR ** 2);
   const okSpot = (x, y, roadClear) => Math.abs(x) < H - 8 && Math.abs(y) < H - 8 && !waterAt(x, y) && Math.abs(x - roadX(y)) > ROAD_HALF_WIDTH + roadClear;
   const zProb = { meadow: 0, denhill: 0.35, marsh: 0.12, parkway: 0.1, forest: 1 };
   // burrows first (home + safe holes), so nothing is placed on top of them
@@ -120,6 +123,8 @@ export function getWorld() {
     if (!free(x, y, 1.6)) continue;
     const r = R(1.5, 2.2); bushes.push({ x, y, h: hAt(x, y), r }); claim(x, y, r * 0.5);
   }
+  // Filter after placement (not in okSpot) so the rng stream, and so the rest of the world, is unchanged.
+  for (const list of [trees, rocks, bushes]) { let w = 0; for (const o of list) if (!inArena(o.x, o.y)) list[w++] = o; list.length = w; }
   for (let y = -150; y <= 150; y += 14) {
     const rx = roadX(y);
     lamps.push({ x: rx + ROAD_HALF_WIDTH + 1.4, y, h: hAt(rx + ROAD_HALF_WIDTH + 1.4, y), heading: Math.PI });

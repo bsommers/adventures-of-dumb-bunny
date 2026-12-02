@@ -16,7 +16,7 @@ export function enemiesNear(snap, range = MINI_RANGE) {
 }
 
 const ZCOL = { meadow: '#9be36b', denhill: '#c9a46a', marsh: '#6fbf8f' };
-const ECOL = { fox: '#ff7a1a', pete: '#4aa3ff', parring: '#c06bff' };
+const ECOL = { fox: '#ff7a1a', raccoon: '#4aa3ff', ferret: '#c06bff', boss: '#ff2020' };
 
 function makeCanvas(size) {
   if (typeof document === 'undefined') return null;
@@ -55,7 +55,15 @@ export function createMinimap(size = 140) {
       const [x, y] = toMap(e.x, e.y, size);
       ctx.fillStyle = ECOL[e.kind] ?? '#f33';
       ctx.strokeStyle = '#2a1a0a'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, e.kind === 'boss' ? 7 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    if (snap.boss && snap.boss.state !== 'defeated') {
+      const be = snap.enemies?.find((e) => e.kind === 'boss');
+      if (be && Math.hypot(be.x - snap.player.x, be.y - snap.player.y) > MINI_RANGE) { // boss beyond range: still pin him
+        const [x, y] = toMap(be.x, be.y, size);
+        ctx.fillStyle = '#ff2020'; ctx.strokeStyle = '#2a1a0a'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
     }
     if (snap.goal) {
       const [gx, gy] = toMap(snap.goal.x, snap.goal.y, size);

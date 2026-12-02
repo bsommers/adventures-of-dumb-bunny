@@ -5,12 +5,12 @@
 import { TUNING, WORLD, CHAPTERS } from '../core/defs.js';
 import { getWorld, hAt, rnd } from './world.js';
 import { createPlayer, stepPlayer } from './player.js';
-import { stepEnemies, stepProjectiles } from './enemies.js';
+import { stepEnemies, stepProjectiles, bossEnraged } from './enemies.js';
 import { startChapter, stepCarrots, updateGoal } from './carrots.js';
 
 // Same data as levels/level01.json (a test keeps them identical). The browser imports this: no fetch/JSON needed in the single-file build.
 export const DEFAULT_LEVEL = Object.freeze({ id: 'level01', title: 'Breakfast in the Mowed Meadow', world: 'open', playerHp: 2, chapters: ['ch1'] });
-/** The full browser campaign: all 5 chapters in order. */
+/** The full browser campaign: all 6 chapters in order. */
 export const CAMPAIGN = Object.freeze({ id: 'campaign', title: 'The Adventures of Dumb Bunny', world: 'open', chapters: Object.freeze(CHAPTERS.map((c) => c.id)) });
 
 const DIFF = {
@@ -42,15 +42,21 @@ function openUpdate(s, c, dt, input) {
   stepCarrots(s, c, dt);
 }
 
+function bossSnap(s) {
+  for (let i = 0; i < s.enemies.length; i++) { const e = s.enemies[i]; if (e.kind === 'boss') return { id: e.id, hp: e.hp, maxHp: e.maxHp, state: e.state, enraged: bossEnraged(e) }; }
+  return null;
+}
+
 function openSnapshot(s, W) {
   const p = s.player, ch = s.ch;
   return {
     t: s.t, ticks: s.ticks, score: s.score, outcome: s.outcome, seed: s.seed,
     goal: { x: s.goal.x, y: s.goal.y },
     chapter: { index: ch.index, id: ch.id, title: ch.title, hint: ch.hint, kind: ch.kind, progress: ch.progress, target: ch.target, done: ch.done },
+    boss: bossSnap(s),
     player: { x: p.x, y: p.y, h: p.h, vx: p.vx, vy: p.vy, vh: p.vh, heading: p.heading, hp: p.hp, maxHp: p.maxHp, stamina: p.stamina, glow: p.glow, inv: p.inv,
       hidden: p.hidden, airborne: p.airborne, carrying: p.carrying, state: p.state, stateT: p.stateT, zone: p.zone, thumpCd: p.thumpCd },
-    enemies: s.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, h: e.h, heading: e.heading, speed: e.speed, state: e.state, stateT: e.stateT, alert: e.alert, stunned: e.stunned })),
+    enemies: s.enemies.map((e) => ({ id: e.id, kind: e.kind, x: e.x, y: e.y, h: e.h, heading: e.heading, speed: e.speed, state: e.state, stateT: e.stateT, alert: e.alert, stunned: e.stunned, ...(e.kind === 'boss' ? { hp: e.hp, maxHp: e.maxHp } : null) })),
     carrots: s.carrots.map((q) => ({ id: q.id, kind: q.kind, x: q.x, y: q.y, h: q.h, taken: q.taken })),
     projectiles: s.projectiles.map((q) => ({ id: q.id, kind: q.kind, x: q.x, y: q.y, h: q.h, vx: q.vx, vy: q.vy, vh: q.vh, alive: q.alive })),
   };
@@ -82,7 +88,7 @@ function arenaUpdate(s, c, dt, input) {
   for (const e of s.enemies) {
     e.y += e.dir * e.speed * dt;
     if (e.y < 0) { e.y = -e.y; e.dir = 1; } else if (e.y > s.H) { e.y = 2 * s.H - e.y; e.dir = -1; }
-    if (p.inv === 0 && Math.hypot(e.x - p.x, e.y - p.y) < TUNING.hitRadius) { p.hp--; p.inv = TUNING.invuln; s.hits++; c.emit('hit', { t: s.t, hp: p.hp }); c.emit('hurt', { by: 'pete', hp: p.hp }); }
+    if (p.inv === 0 && Math.hypot(e.x - p.x, e.y - p.y) < TUNING.hitRadius) { p.hp--; p.inv = TUNING.invuln; s.hits++; c.emit('hit', { t: s.t, hp: p.hp }); c.emit('hurt', { by: 'raccoon', hp: p.hp }); }
   }
   if (p.hp <= 0) { s.outcome = { win: false, reason: 'dead' }; c.emit('lose', { t: s.t, hp: p.hp }); }
   else if (Math.hypot(s.goal.x - p.x, s.goal.y - p.y) < TUNING.goalRadius) { s.outcome = { win: true, reason: 'goal' }; s.score = Math.round(1000 + p.hp * 100 - s.t * 10); c.emit('win', { t: s.t, hp: p.hp }); }
@@ -95,7 +101,7 @@ function arenaSnapshot(s) {
     chapter: { index: 0, id: s.id, title: s.id, hint: 'Reach the goal.', kind: 'reach', progress: s.outcome?.win ? 1 : 0, target: 1, done: !!s.outcome?.win },
     player: { x: p.x, y: p.y, h, vx: p.vx, vy: p.vy, vh: 0, heading: p.heading, hp: p.hp, maxHp: p.maxHp, stamina: TUNING.staminaMax, glow: 0, inv: p.inv, hidden: false, airborne: false,
       carrying: null, state: p.hp <= 0 ? 'dead' : Math.hypot(p.vx, p.vy) > 0.1 ? 'run' : 'idle', stateT: 0, zone: 'meadow', thumpCd: 0 },
-    enemies: s.enemies.map((e) => ({ id: e.id, kind: 'pete', x: e.x, y: e.y, h, heading: e.dir > 0 ? Math.PI / 2 : -Math.PI / 2, speed: e.speed, state: 'patrol', stateT: 0, alert: 0, stunned: false })),
+    enemies: s.enemies.map((e) => ({ id: e.id, kind: 'raccoon', x: e.x, y: e.y, h, heading: e.dir > 0 ? Math.PI / 2 : -Math.PI / 2, speed: e.speed, state: 'patrol', stateT: 0, alert: 0, stunned: false })),
     carrots: [], projectiles: [],
   };
 }

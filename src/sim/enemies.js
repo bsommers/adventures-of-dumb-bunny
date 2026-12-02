@@ -1,17 +1,17 @@
-// Enemy AI + projectiles: Parkway Pete (patrol/chase/throw cones), Parring (patrol/chase/lunge/parry/recover), The Fox
-// (roam/stalk/hunt/pounce/rest). All pure functions over plain state `s`; context `c = {W, emit}`.
+// Enemy AI + projectiles: Parkway Raccoon (patrol/chase/throw cones), Fencing Ferret (patrol/chase/lunge/parry/recover), The Fox
+// (roam/stalk/hunt/pounce/rest), and the boss Perring Parkway Pete (taunt/stalk/windup/charge/winded/punch/hurt/block/defeated). All pure functions over plain state `s`; context `c = {W, emit}`.
 import { TUNING } from '../core/defs.js';
 import { hAt, pushOut, rnd, samplePoint, zoneAt, roadX } from './world.js';
 import { PARKWAY_BAND } from './terrain.js';
 import { hurtPlayer, vulnerable } from './player.js';
 
 const OUT = [0, 0];
-const HIDE_D = { fox: 1.2, pete: 2, parring: 2 };
+const HIDE_D = { fox: 1.2, raccoon: 2, ferret: 2, boss: 0 };
 const TWO_PI = Math.PI * 2;
 
 let _id = 0; // ids are per-game via s.nextId
 export function createEnemy(s, kind, x, y, extra = {}) {
-  const e = { id: s.nextId++, kind, x, y, h: hAt(x, y), heading: rnd(s) * TWO_PI, speed: 0, state: kind === 'fox' ? 'roam' : 'patrol', stateT: 0, alert: 0, stunned: false,
+  const e = { id: s.nextId++, kind, x, y, h: hAt(x, y), heading: rnd(s) * TWO_PI, speed: 0, state: kind === 'fox' ? 'roam' : kind === 'boss' ? 'taunt' : 'patrol', stateT: 0, alert: 0, stunned: false,
     home: { x, y }, wp: null, wpT: 0, cd: 1 + rnd(s), seeT: 99, last: null, aT: 1 + rnd(s), dir: rnd(s) < 0.5 ? -1 : 1, lx: 0, ly: 0, hitDone: false, ...extra };
   return e;
 }
@@ -19,14 +19,14 @@ export function createEnemy(s, kind, x, y, extra = {}) {
 /** Spawn the enemies a chapter adds. `zone` = chapter zone id. */
 export function spawnEnemies(s, spawns, zone) {
   const p = s.player;
-  for (let i = 0; i < (spawns.pete || 0); i++) {
-    const n = spawns.pete, y = n === 1 ? (rnd(s) * 2 - 1) * 80 : -90 + (180 * i) / (n - 1), lane = (rnd(s) * 2 - 1) * 5;
-    const e = createEnemy(s, 'pete', roadX(y) + lane, y, { lane, y0: Math.max(-125, y - 40), y1: Math.min(125, y + 40) });
+  for (let i = 0; i < (spawns.raccoon || 0); i++) {
+    const n = spawns.raccoon, y = n === 1 ? (rnd(s) * 2 - 1) * 80 : -90 + (180 * i) / (n - 1), lane = (rnd(s) * 2 - 1) * 5;
+    const e = createEnemy(s, 'raccoon', roadX(y) + lane, y, { lane, y0: Math.max(-125, y - 40), y1: Math.min(125, y + 40) });
     s.enemies.push(e);
   }
-  for (let i = 0; i < (spawns.parring || 0); i++) {
+  for (let i = 0; i < (spawns.ferret || 0); i++) {
     const z = zone === 'parkway' ? 'parkway' : zone, q = samplePoint(s, z, p.x, p.y, 16);
-    s.enemies.push(createEnemy(s, 'parring', q.x, q.y, { zoneId: zoneAt(q.x, q.y) }));
+    s.enemies.push(createEnemy(s, 'ferret', q.x, q.y, { zoneId: zoneAt(q.x, q.y) }));
   }
   for (let i = 0; i < (spawns.fox || 0); i++) {
     const q = zone === 'denhill' ? samplePoint(s, 'denhill', p.x, p.y, 25) : samplePoint(s, zone === 'meadow' ? 'forest' : zone, p.x, p.y, 45);
@@ -64,8 +64,8 @@ function stand(e, dt, faceX, faceY) { e.speed = 0; if (faceX !== undefined) turn
 function setState(e, st) { e.state = st; e.stateT = 0; }
 function alertOn(s, c, e) { if (e.alert < 0.5) c.emit('alert', { id: e.id, kind: e.kind }); e.alert = 1; }
 
-function stepPete(s, c, e, dt, dm) {
-  const P = TUNING.pete, p = s.player;
+function stepRaccoon(s, c, e, dt, dm) {
+  const P = TUNING.raccoon, p = s.player;
   const inBand = Math.abs(p.x - roadX(p.y)) < PARKWAY_BAND + 2;
   const see = inBand && seesP(s, e, P.sight * dm.sight);
   if (see) e.seeT = 0; else e.seeT += dt;
@@ -97,8 +97,8 @@ function stepPete(s, c, e, dt, dm) {
   }
 }
 
-function stepParring(s, c, e, dt, dm) {
-  const P = TUNING.parring, p = s.player;
+function stepFerret(s, c, e, dt, dm) {
+  const P = TUNING.ferret, p = s.player;
   const see = seesP(s, e, P.sight * dm.sight);
   if (see) e.seeT = 0; else e.seeT += dt;
   e.cd = Math.max(0, e.cd - dt);
@@ -128,7 +128,7 @@ function stepParring(s, c, e, dt, dm) {
     const t = e.stateT - tele;
     if (t < P.lungeTime) {
       moveTo(s, c, e, e.x + e.lx, e.y + e.ly, P.lungeSpeed * dm.spd, dt, lock);
-      if (!e.hitDone && vulnerable(p) && dist(e, p) < TUNING.hitRadius + 0.5) { e.hitDone = true; hurtPlayer(s, c, P.damage, 'parring'); }
+      if (!e.hitDone && vulnerable(p) && dist(e, p) < TUNING.hitRadius + 0.5) { e.hitDone = true; hurtPlayer(s, c, P.damage, 'ferret'); }
     } else { e.cd = P.lungeCooldown; setState(e, 'recover'); }
   }
 }
@@ -178,13 +178,91 @@ function stepFox(s, c, e, dt, dm) {
   }
 }
 
+// ---- Perring Parkway Pete (ch6 boss). Only a thump while `winded` hurts him (see player.doThump). ----
+export function createBoss(s, x, y) {
+  const B = TUNING.boss;
+  return createEnemy(s, 'boss', x, y, { hp: B.hp, maxHp: B.hp, cd: 0, alert: 0 });
+}
+export const bossEnraged = (e) => e.hp > 0 && e.hp <= TUNING.boss.enrageHp;
+/** Called by the thump: winded -> -1 hp (hurt), busy states shrug it off (block), never stunned. */
+export function thumpBoss(s, c, e) {
+  const B = TUNING.boss;
+  if (e.state === 'winded') {
+    e.hp = Math.max(0, e.hp - 1); e.stateT = 0; e.alert = 1;
+    c.emit('boss-hit', { hp: e.hp });
+    if (e.hp <= 0) { e.state = 'defeated'; c.emit('boss-defeated', {}); } else e.state = 'hurt';
+  } else if (e.state === 'taunt' || e.state === 'stalk' || e.state === 'windup' || e.state === 'punch' || e.state === 'block') {
+    e.state = 'block'; e.stateT = 0; c.emit('boss-block', {});
+  }
+  return B;
+}
+function bossWake(e, c) { e.alert = 1; c.emit('boss-intro', {}); }
+function stepBoss(s, c, e, dt, dm) {
+  const B = TUNING.boss, p = s.player, m = bossEnraged(e) ? B.enrageMul : 1;
+  const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy), alive = p.state !== 'dead';
+  const see = alive && (!p.hidden || d < 2);
+  if (see) { e.seeT = 0; if (!e.last) e.last = { x: p.x, y: p.y }; e.last.x = p.x; e.last.y = p.y; } else e.seeT += dt;
+  e.cd = Math.max(0, e.cd - dt);
+  e.stunned = false;
+  const st = e.state;
+  if (st === 'defeated') { stand(e, dt); return; }
+  if (st === 'taunt') { stand(e, dt, p.x, p.y); if (see && d < B.wakeRange) { bossWake(e, c); setState(e, 'stalk'); } return; }
+  if (st === 'hurt') { stand(e, dt); if (e.stateT >= B.hurtTime) { e.cd = 0.6; setState(e, 'stalk'); } return; }
+  if (st === 'block') { stand(e, dt, p.x, p.y); if (e.stateT >= 0.45) { e.cd = 0.5; setState(e, 'stalk'); } return; }
+  if (st === 'winded') { stand(e, dt); if (e.stateT >= B.winded) { e.cd = 0.4; setState(e, 'stalk'); } return; }
+  if (st === 'windup') {
+    const w = B.windup / m;
+    if (e.stateT < w) { stand(e, dt, p.x, p.y); e.lx = Math.cos(e.heading); e.ly = Math.sin(e.heading); } else { setState(e, 'charge'); e.hitDone = false; e.lx = Math.cos(e.heading); e.ly = Math.sin(e.heading); c.emit('boss-charge', {}); }
+    return;
+  }
+  if (st === 'charge') {
+    const spd = B.chargeSpeed * m * dm.spd;
+    let nx = e.x + e.lx * spd * dt, ny = e.y + e.ly * spd * dt;
+    pushOut(c.W, nx, ny, 0.9, OUT);
+    const blockedHit = Math.abs(OUT[0] - nx) + Math.abs(OUT[1] - ny) > 1e-6;
+    nx = OUT[0]; ny = OUT[1];
+    const hx = nx - e.home.x, hy = ny - e.home.y, hd = Math.hypot(hx, hy), over = hd > B.arenaR;
+    if (over) { nx = e.home.x + (hx / hd) * B.arenaR; ny = e.home.y + (hy / hd) * B.arenaR; }
+    e.x = nx; e.y = ny; e.speed = spd;
+    if (!e.hitDone && vulnerable(p) && Math.hypot(p.x - e.x, p.y - e.y) < TUNING.hitRadius + 1.0) {
+      e.hitDone = true;
+      if (hurtPlayer(s, c, B.damage, 'boss')) { // knockback along the charge
+        pushOut(c.W, p.x + e.lx * 2.2, p.y + e.ly * 2.2, 0.35, OUT); p.x = OUT[0]; p.y = OUT[1];
+      }
+    }
+    if (e.stateT >= B.chargeTime || blockedHit || over) { e.speed = 0; if (e.hitDone) { e.cd = 1; setState(e, 'stalk'); } else setState(e, 'winded'); }
+    return;
+  }
+  if (st === 'punch') {
+    stand(e, dt, p.x, p.y);
+    const w = B.punchWindup / m;
+    if (!e.hitDone && e.stateT >= w) {
+      e.hitDone = true;
+      if (vulnerable(p) && d < B.punchRange + 0.6) { hurtPlayer(s, c, B.damage, 'boss'); const k = d || 1; pushOut(c.W, p.x + (dx / k) * 1.8, p.y + (dy / k) * 1.8, 0.35, OUT); p.x = OUT[0]; p.y = OUT[1]; }
+    }
+    if (e.stateT >= w + 0.3) { e.cd = B.punchCooldown / m; setState(e, 'stalk'); }
+    return;
+  }
+  // stalk: walk toward the player (or where he was last seen); leashed to the arena
+  const tx = (see ? p : (e.last ?? p)).x, ty = (see ? p : (e.last ?? p)).y;
+  if (see && d <= B.punchRange && e.cd <= 0) { setState(e, 'punch'); e.hitDone = false; c.emit('boss-punch', {}); return; }
+  if (see && d <= B.chargeRange && e.cd <= 0 && d > B.punchRange) { setState(e, 'windup'); c.emit('boss-windup', {}); return; }
+  if (d > 1.2 || !see) {
+    const hx = e.x - e.home.x, hy = e.y - e.home.y;
+    moveTo(s, c, e, tx, ty, B.speed * m * dm.spd, dt, null);
+    const nx = e.x - e.home.x, ny = e.y - e.home.y, nd = Math.hypot(nx, ny);
+    if (nd > B.arenaR) { e.x = e.home.x + (nx / nd) * B.arenaR; e.y = e.home.y + (ny / nd) * B.arenaR; }
+    void hx; void hy;
+  } else stand(e, dt, p.x, p.y);
+}
+
 export function stepEnemies(s, c, dt) {
   const dm = s.dm;
   for (let i = 0; i < s.enemies.length; i++) {
     const e = s.enemies[i];
     e.stateT += dt;
     e.stunned = e.state === 'stunned';
-    if (e.kind === 'pete') stepPete(s, c, e, dt, dm); else if (e.kind === 'parring') stepParring(s, c, e, dt, dm); else stepFox(s, c, e, dt, dm);
+    if (e.kind === 'boss') stepBoss(s, c, e, dt, dm); else if (e.kind === 'raccoon') stepRaccoon(s, c, e, dt, dm); else if (e.kind === 'ferret') stepFerret(s, c, e, dt, dm); else stepFox(s, c, e, dt, dm);
     e.stunned = e.state === 'stunned';
     e.h = hAt(e.x, e.y);
   }
@@ -196,13 +274,13 @@ export function stepProjectiles(s, c, dt) {
   for (let i = ps.length - 1; i >= 0; i--) {
     const q = ps[i];
     if (!q.alive) { ps.splice(i, 1); continue; }
-    q.x += q.vx * dt; q.y += q.vy * dt; q.dist += TUNING.pete.coneSpeed * dt;
+    q.x += q.vx * dt; q.y += q.vy * dt; q.dist += TUNING.raccoon.coneSpeed * dt;
     q.vh -= CONE_G * dt; q.z += q.vh * dt;
     if (q.z <= 0) { q.z = 0; q.vh = -q.vh * CONE_BOUNCE; if (q.vh < 1.2) q.vh = 0; }
     q.h = hAt(q.x, q.y) + q.z;
-    if (q.dist > TUNING.pete.coneRange || c.W._blocked(q.x, q.y, 0.15)) { q.alive = false; continue; }
+    if (q.dist > TUNING.raccoon.coneRange || c.W._blocked(q.x, q.y, 0.15)) { q.alive = false; continue; }
     if (vulnerable(p) && p.state !== 'dead' && q.z < 1.1 && Math.hypot(q.x - p.x, q.y - p.y) < TUNING.hitRadius + 0.25) {
-      if (hurtPlayer(s, c, TUNING.pete.damage, 'pete')) q.alive = false;
+      if (hurtPlayer(s, c, TUNING.raccoon.damage, 'raccoon')) q.alive = false;
     }
   }
 }

@@ -1,20 +1,21 @@
-// Characters: Dumb Bunny (GLB, pivoted parts), Fox / Parring / Parkway Pete (procedural), carrots, cones, fx. See ARCHITECTURE.md.
+// Characters: Dumb Bunny (GLB, pivoted parts), Fox / Ferret / Raccoon (procedural), Perring Parkway Pete boss (GLB), carrots, cones, fx. See ARCHITECTURE.md.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { TUNING } from '../core/defs.js';
 import { headingToYaw, damp, dampAngle, clamp, squashStretch } from './util.js';
 import { buildFox, animateFox } from './creatures/fox.js';
-import { buildPete, animatePete } from './creatures/pete.js';
-import { buildParring, animateParring } from './creatures/parring.js';
+import { buildRaccoon, animateRaccoon } from './creatures/raccoon.js';
+import { buildFerret, animateFerret } from './creatures/ferret.js';
+import { buildBoss, animateBoss, loadBossModel, setBossModel } from './creatures/boss.js';
 import { buildCarrot, buildCone } from './creatures/props.js';
 import { ell, stdMat, pivot } from './creatures/kit.js';
 import { createFx } from './fx.js';
 
-export { buildFox, buildPete, buildParring, buildCarrot, buildCone, headingToYaw };
+export { buildFox, buildRaccoon, buildFerret, buildBoss, buildCarrot, buildCone, headingToYaw };
 
 const BUNNY_H = 0.9;
-const STAR_Y = { fox: 0.95, pete: 1.45, parring: 1.55 };
-const BUILD = { fox: [buildFox, animateFox], pete: [buildPete, animatePete], parring: [buildParring, animateParring] };
+const STAR_Y = { fox: 0.95, raccoon: 1.45, ferret: 1.55, boss: 2.5 };
+const BUILD = { fox: [buildFox, animateFox], raccoon: [buildRaccoon, animateRaccoon], ferret: [buildFerret, animateFerret], boss: [buildBoss, animateBoss] };
 const CARROT_COLOR = { good: 0xffa030, radioactive: 0x5bff2a, golden: 0xffe060 };
 
 /** Parts needing a pivot: [name regex, 'top'|'bottom'] -> pivot at that end of the mesh's bbox. */
@@ -125,6 +126,7 @@ export async function createCharacters(ctx, { modelUrl = 'assets/models/dumb_bun
   const root = new THREE.Group(); root.name = 'Characters'; scene.add(root);
   const fx = createFx(root);
   let bunny;
+  const bossP = loadBossModel().then(setBossModel);
   try {
     const gltf = await new GLTFLoader().loadAsync(modelUrl);
     bunny = rigBunny(gltf.scene);
@@ -132,6 +134,7 @@ export async function createCharacters(ctx, { modelUrl = 'assets/models/dumb_bun
     console.warn('[chars] bunny GLB failed, using fallback', e);
     bunny = buildFallbackBunny();
   }
+  await bossP;
   root.add(bunny);
   // radioactive light budget: fixed count so shaders never recompile
   const lights = []; for (let i = 0; i < 3; i++) { const l = new THREE.PointLight(0x4cff2a, 0, 6, 2); l.castShadow = false; root.add(l); lights.push(l); }

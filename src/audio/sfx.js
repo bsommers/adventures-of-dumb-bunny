@@ -31,6 +31,14 @@ export const SFX = {
   'chapter-done': (c, d) => [523, 659, 784, 1046].forEach((f, i) => env(c, d, { type: 'triangle', f0: f, dur: 0.35, vol: 0.22, delay: i * 0.1 })),
   win: (c, d) => [523, 659, 784, 1046, 1318].forEach((f, i) => env(c, d, { type: 'square', f0: f, dur: 0.4, vol: 0.16, delay: i * 0.15 })),
   lose: (c, d) => [392, 330, 262, 196].forEach((f, i) => env(c, d, { type: 'triangle', f0: f, dur: 0.5, vol: 0.22, delay: i * 0.25 })),
+  // Perring Parkway Pete
+  'boss-intro': (c, d) => { env(c, d, { type: 'sawtooth', f0: 900, f1: 300, dur: 0.7, vol: 0.25 }); env(c, d, { type: 'square', f0: 1300, f1: 500, dur: 0.5, vol: 0.12, delay: 0.1 }); env(c, d, { type: 'sawtooth', f0: 90, f1: 55, dur: 1.0, vol: 0.3, delay: 0.5 }); noise(c, d, { dur: 0.6, vol: 0.25, freq: 2500, delay: 0.05, q: 3 }); },
+  'boss-windup': (c, d) => { env(c, d, { type: 'sawtooth', f0: 80, f1: 220, dur: 0.5, vol: 0.25 }); noise(c, d, { dur: 0.4, vol: 0.15, freq: 900, q: 2 }); },
+  'boss-charge': (c, d) => [0, 1, 2, 3, 4].forEach((i) => { env(c, d, { f0: 90, f1: 35, dur: 0.14, vol: 0.4, delay: i * 0.16 }); noise(c, d, { dur: 0.1, vol: 0.25, freq: 200, delay: i * 0.16 }); }),
+  'boss-punch': (c, d) => { noise(c, d, { dur: 0.12, vol: 0.3, freq: 1200, q: 1 }); env(c, d, { f0: 200, f1: 60, dur: 0.15, vol: 0.3 }); },
+  'boss-hit': (c, d) => { env(c, d, { type: 'sawtooth', f0: 1100, f1: 250, dur: 0.35, vol: 0.3 }); env(c, d, { type: 'square', f0: 700, f1: 200, dur: 0.25, vol: 0.15 }); noise(c, d, { dur: 0.2, vol: 0.25, freq: 1800 }); },
+  'boss-block': (c, d) => { env(c, d, { f0: 110, f1: 60, dur: 0.18, vol: 0.4 }); noise(c, d, { dur: 0.08, vol: 0.2, freq: 300 }); },
+  'boss-defeated': (c, d) => { env(c, d, { type: 'sawtooth', f0: 700, f1: 80, dur: 0.9, vol: 0.25 }); [392, 523, 659, 784, 1046, 1318].forEach((f, i) => env(c, d, { type: 'square', f0: f, dur: 0.35, vol: 0.16, delay: 0.7 + i * 0.12 })); [523, 659, 784].forEach((f) => env(c, d, { type: 'triangle', f0: f, dur: 1.0, vol: 0.2, delay: 1.5 })); },
 };
 const ZSTEP = { meadow: { f: 500, v: 0.05 }, forest: { f: 350, v: 0.07 }, marsh: { f: 220, v: 0.09 }, parkway: { f: 1400, v: 0.06 }, denhill: { f: 650, v: 0.05 } };
 export function footstepSpec(zone, sprint) {

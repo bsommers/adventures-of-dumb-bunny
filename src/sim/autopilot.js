@@ -47,7 +47,7 @@ export function createBot({ skill = 1, seed = 1 } = {}) {
       if (e.kind === 'fox' && e.state !== 'stunned' && e.state !== 'rest' && e.state !== 'roam' && d < 40) fox = e;
       if (d < 12 && e.state !== 'stunned') near++;
       if (d < 7 && e.state !== 'stunned') close = true;
-      if (e.kind === 'parring' && d < 8 && e.state !== 'stunned') parr = true;
+      if (e.kind === 'ferret' && d < 8 && e.state !== 'stunned') parr = true;
     }
     for (const q of s.projectiles) if (q.alive && Math.hypot(q.x - p.x, q.y - p.y) < 14) cone = true;
     return { near, fox, parr, cone, close };
@@ -71,6 +71,7 @@ export function createBot({ skill = 1, seed = 1 } = {}) {
         if (s.t - lastCheck >= 1.5) { if (lastPos && Math.hypot(p.x - lastPos.x, p.y - lastPos.y) < 1.0 && !refuge) { const a = rand() * 6.2832; unstick = [{ dx: Math.cos(a), dy: Math.sin(a) }, 42]; } lastPos = { x: p.x, y: p.y }; lastCheck = s.t; }
         if (unstick && unstick[1] > 0) { unstick[1]--; return unstick[0]; }
       }
+      if (s && s.ch.kind === 'boss' && !s.ch.done) { const r = bossPlan(s); if (r) return r; }
       if (s) { // hide from the hunting fox: go to the centre of a bush / burrow and wait it out
         const th = threats(s), p = s.player;
         if (th.fox && !(th.fox.state === 'pounce')) {
@@ -113,5 +114,25 @@ export function createBot({ skill = 1, seed = 1 } = {}) {
       return out;
     },
   };
+  // Perring Parkway Pete: keep ~8 m away, run from the windup, sidestep + hop the charge, run in and thump while he is winded.
+  function bossPlan(s) {
+    const p = s.player, b = s.enemies.find((e) => e.kind === 'boss');
+    if (!b || b.state === 'taunt' || b.state === 'defeated') return null;
+    const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, B = TUNING.boss, sp = p.stamina > 12;
+    const away = { dx: ux, dy: uy, sprint: sp };
+    if (b.state === 'winded' || b.state === 'hurt') {
+      if (b.state === 'winded' && p.thumpCd <= 0 && d < TUNING.thumpRadius - 0.7) return { dx: 0, dy: 0, thump: true };
+      if (b.state === 'winded' && p.thumpCd <= B.winded + 0.3 && d > TUNING.thumpRadius - 1.2) return { dx: -ux, dy: -uy, sprint: sp };
+      return b.state === 'hurt' ? away : { dx: 0, dy: 0 };
+    }
+    if (b.state === 'charge') {
+      const cr = b.lx * dy - b.ly * dx, side = cr >= 0 ? 1 : -1, along = dx * b.lx + dy * b.ly;
+      return { dx: -b.ly * side, dy: b.lx * side, sprint: sp, jump: !p.airborne && along > -1 && along < 7 };
+    }
+    if (b.state === 'punch') return { ...away, jump: !p.airborne && d < 3.2 && b.stateT > B.punchWindup * 0.5 };
+    if (b.state === 'windup' || d < 6) return d > 15 ? { dx: 0, dy: 0 } : away;
+    if (d > 9) return { dx: -ux, dy: -uy };
+    return { dx: 0, dy: 0 };
+  }
   function threatActive(s) { const t = threats(s); return t.near || t.cone || t.fox; }
 }

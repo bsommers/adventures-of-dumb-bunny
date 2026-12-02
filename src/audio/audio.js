@@ -11,7 +11,7 @@ export function saveMuted(m, storage = globalThis.localStorage) {
 }
 /** 0..1 music tension from a snapshot: any hunting/pouncing fox = 1, stalking = 0.6. */
 export function tensionOf(snap) {
-  let t = 0;
+  let t = snap?.boss && snap.boss.state !== 'defeated' ? 0.85 : 0;
   for (const e of snap?.enemies ?? []) {
     if (e.kind !== 'fox' || e.stunned) continue;
     t = Math.max(t, e.state === 'hunt' || e.state === 'pounce' ? 1 : e.state === 'stalk' ? 0.6 : 0);

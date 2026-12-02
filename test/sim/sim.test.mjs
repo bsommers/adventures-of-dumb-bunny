@@ -32,12 +32,12 @@ test('clone() is a deep copy with events off; the original is untouched; world i
 
 test('snapshot has the contract shape', () => {
   const g = createGame({ seed: 1, level: CAMPAIGN }), s = g.snapshot();
-  assert.deepEqual(Object.keys(s), ['t', 'ticks', 'score', 'outcome', 'seed', 'goal', 'chapter', 'player', 'enemies', 'carrots', 'projectiles']);
+  assert.deepEqual(Object.keys(s), ['t', 'ticks', 'score', 'outcome', 'seed', 'goal', 'chapter', 'boss', 'player', 'enemies', 'carrots', 'projectiles']);
   for (const k of ['x', 'y', 'h', 'vx', 'vy', 'vh', 'heading', 'hp', 'maxHp', 'stamina', 'glow', 'inv', 'hidden', 'airborne', 'carrying', 'state', 'stateT', 'zone', 'thumpCd']) assert.ok(k in s.player, k);
   for (const k of ['index', 'id', 'title', 'hint', 'kind', 'progress', 'target', 'done']) assert.ok(k in s.chapter, k);
   assert.equal(s.chapter.id, 'ch1'); assert.equal(s.player.zone, 'meadow');
   assert.ok(s.carrots.length >= 14 && s.carrots.every((q) => ['good', 'radioactive', 'golden'].includes(q.kind) && q.taken === false));
-  assert.ok(s.enemies.some((e) => e.kind === 'parring')); assert.ok(Number.isFinite(s.goal.x));
+  assert.ok(s.enemies.some((e) => e.kind === 'ferret')); assert.ok(Number.isFinite(s.goal.x));
   const w = g.world; for (const k of ['seed', 'half', 'trees', 'rocks', 'bushes', 'burrows', 'lamps', 'benches', 'barrels', 'flowers', 'den']) assert.ok(k in w, k);
   assert.ok(w.trees.length > 1000 && w.bushes.length > 300 && w.rocks.length > 200); assert.deepEqual([w.burrows[0].x, w.burrows[0].y], [0, 0]);
   assert.equal(JSON.stringify(JSON.parse(JSON.stringify(s))), JSON.stringify(s));
@@ -57,13 +57,13 @@ test('good carrot: heals, scores and counts; radioactive: -1 hp, glow, no progre
   assert.ok(s.carrots.filter((q) => q.kind === 'radioactive').every((r) => s.carrots.some((q) => q.kind === 'good' && Math.hypot(q.x - r.x, q.y - r.y) < 4)));
 });
 
-test('thump stuns enemies in range, not those out of range; Parring facing you parries; cooldown applies', () => {
+test('thump stuns enemies in range, not those out of range; Ferret facing you parries; cooldown applies', () => {
   const bus = createBus(), ev = []; for (const t of ['thump', 'parry', 'stun']) bus.on(t, (p) => ev.push(t));
   const g = createGame({ seed: 4, level: open(['ch3']), bus }), s = g.peek();
   s.enemies.length = 0; place(g, 0, 0);
   const mk = (kind, x, y, extra = {}) => { const e = { id: 900 + s.enemies.length, kind, x, y, h: 0, heading: 0, speed: 0, state: 'patrol', stateT: 0, alert: 0, stunned: false, home: { x, y }, wp: null, wpT: 99, cd: 99, seeT: 99, last: null, aT: 99, dir: 1, lx: 0, ly: 0, hitDone: false, lane: 0, y0: -9, y1: 9, zoneId: 'forest', ...extra }; s.enemies.push(e); return e; };
   const fox = mk('fox', 3, 0, { state: 'roam' }), far = mk('fox', 20, 0, { state: 'roam' });
-  const facing = mk('parring', 0, 3, { heading: -Math.PI / 2 }), behind = mk('parring', 0, -3, { heading: -Math.PI / 2 });
+  const facing = mk('ferret', 0, 3, { heading: -Math.PI / 2 }), behind = mk('ferret', 0, -3, { heading: -Math.PI / 2 });
   g.update(DT, { thump: true });
   assert.equal(fox.state, 'stunned'); assert.equal(far.state, 'roam'); assert.equal(facing.state, 'parry'); assert.equal(behind.state, 'stunned');
   assert.ok(ev.includes('thump') && ev.includes('parry') && ev.includes('stun'));
@@ -71,7 +71,7 @@ test('thump stuns enemies in range, not those out of range; Parring facing you p
   run(g, TUNING.stunTime + 0.2); assert.notEqual(behind.state, 'stunned');
 });
 
-test('hop clears a Lunge and a Pete cone; standing still takes the hit', () => {
+test('hop clears a Lunge and a raccoon cone; standing still takes the hit', () => {
   const trial = (jump) => {
     const g = createGame({ seed: 4, level: open(['ch3']) }), s = g.peek(); s.enemies.length = 0; place(g, 70, 0); s.player.hp = 5;
     s.projectiles.push({ id: 999, kind: 'cone', x: 62, y: 0, h: 0, z: 0, vx: 11, vy: 0, vh: 0, alive: true, dist: 0 });
@@ -81,9 +81,9 @@ test('hop clears a Lunge and a Pete cone; standing still takes the hit', () => {
   assert.equal(trial(false), 4); assert.equal(trial(true), 5);
 });
 
-test('Pete throws cones at a player in the parkway (chase -> throw -> cone event)', () => {
+test('Raccoon throws cones at a player in the parkway (chase -> throw -> cone event)', () => {
   const bus = createBus(); let cones = 0, alerts = 0; bus.on('cone', () => cones++); bus.on('alert', () => alerts++);
-  const g = createGame({ seed: 2, level: open(['ch3']), bus }), s = g.peek(), pete = s.enemies.find((e) => e.kind === 'pete');
+  const g = createGame({ seed: 2, level: open(['ch3']), bus }), s = g.peek(), pete = s.enemies.find((e) => e.kind === 'raccoon');
   s.enemies = [pete]; place(g, ...openSpot(g, pete.x + 8, pete.y));
   run(g, 4);
   assert.ok(alerts >= 1 && cones >= 1, `alerts ${alerts} cones ${cones}`); assert.ok(['chase', 'throw'].includes(pete.state));
@@ -143,4 +143,70 @@ test('generic arena levels (no world key) still work; DEFAULT_LEVEL is the open-
 test('difficulty tiers stamp enemy/carrot strength (insane has more radioactive carrots than easy)', () => {
   const n = (d) => createGame({ seed: 1, level: open(['ch1'], { difficulty: d }) }).snapshot().carrots.filter((q) => q.kind === 'radioactive').length;
   assert.ok(n('insane') > n('easy'));
+});
+
+// ---------------- boss: Perring Parkway Pete (ch6) ----------------
+function bossGame(extra = {}) {
+  const bus = createBus(), ev = []; for (const t of ['boss-intro', 'boss-windup', 'boss-charge', 'boss-punch', 'boss-hit', 'boss-block', 'boss-defeated', 'hurt', 'chapter-done', 'win']) bus.on(t, (p) => ev.push(t));
+  const g = createGame({ seed: 3, level: open(['ch6']), bus }), s = g.peek(), b = s.enemies.find((e) => e.kind === 'boss');
+  s.enemies = [b]; s.projectiles.length = 0; s.player.hp = 5; s.player.maxHp = 5; Object.assign(b, extra);
+  return { g, s, b, ev };
+}
+
+test('boss: snapshot shape, wakes on approach (boss-intro), taunts while far', () => {
+  const { g, s, b, ev } = bossGame();
+  const snap = g.snapshot(); assert.deepEqual(snap.boss, { id: b.id, hp: TUNING.boss.hp, maxHp: TUNING.boss.hp, state: 'taunt', enraged: false });
+  const be = snap.enemies.find((e) => e.kind === 'boss'); assert.equal(be.hp, TUNING.boss.hp); assert.equal(be.maxHp, TUNING.boss.hp);
+  assert.equal(snap.chapter.kind, 'boss'); assert.equal(snap.chapter.target, TUNING.boss.hp); assert.equal(snap.chapter.progress, 0);
+  assert.deepEqual([snap.goal.x, snap.goal.y], [b.x, b.y]);
+  place(g, b.x - TUNING.boss.wakeRange - 5, b.y); run(g, 0.5); assert.equal(b.state, 'taunt'); assert.equal(ev.length, 0);
+  place(g, b.x - TUNING.boss.wakeRange + 4, b.y); g.update(DT, {}); assert.equal(b.state, 'stalk'); assert.ok(ev.includes('boss-intro'));
+});
+
+test('boss: stalk -> windup -> charge; a charge that connects hurts the bunny', () => {
+  const { g, s, b, ev } = bossGame({ state: 'stalk' });
+  place(g, b.x - 8, b.y); run(g, 0.1); assert.equal(b.state, 'windup'); assert.ok(ev.includes('boss-windup'));
+  run(g, TUNING.boss.windup + 0.1); assert.equal(b.state, 'charge'); assert.ok(ev.includes('boss-charge'));
+  const hp0 = s.player.hp; place(g, b.x + b.lx * 3, b.y + b.ly * 3); // stand in the line of fire
+  for (let i = 0; i < 60 && s.player.hp === hp0; i++) g.update(DT, {});
+  assert.equal(s.player.hp, hp0 - TUNING.boss.damage); assert.ok(ev.includes('hurt'));
+});
+
+test('boss: a missed charge ends winded; the winded timer runs out back to stalk', () => {
+  const { g, s, b } = bossGame({ state: 'stalk' });
+  place(g, b.x - 8, b.y); run(g, 0.1); run(g, TUNING.boss.windup + 0.1);
+  assert.equal(b.state, 'charge'); const side = { x: b.x - b.ly * 6, y: b.y + b.lx * 6 }; place(g, side.x, side.y); s.player.inv = 0;
+  run(g, TUNING.boss.chargeTime + 0.1, (gg) => { place(gg, side.x, side.y); return {}; });
+  assert.equal(b.state, 'winded'); assert.equal(s.player.hp, 5);
+  run(g, TUNING.boss.winded + 0.1, (gg) => { place(gg, b.x, b.y + 30); return {}; }); assert.equal(b.state, 'stalk');
+});
+
+test('boss: thump while winded = -1 hp, boss-hit, hurt, never stunned; thump otherwise = block with no hp loss', () => {
+  const bus = createBus(), hits = []; bus.on('boss-hit', (p) => hits.push(p.hp));
+  const { g, s, b, ev } = bossGame({ state: 'winded' }); // fresh game without our bus: re-create with one
+  const g2 = createGame({ seed: 3, level: open(['ch6']), bus }), s2 = g2.peek(), b2 = s2.enemies.find((e) => e.kind === 'boss'); s2.enemies = [b2];
+  b2.state = 'winded'; b2.stateT = 0; place(g2, b2.x - 3, b2.y); g2.update(DT, { thump: true });
+  assert.equal(b2.hp, TUNING.boss.hp - 1); assert.equal(b2.state, 'hurt'); assert.deepEqual(hits, [TUNING.boss.hp - 1]); assert.equal(g2.snapshot().enemies[0].stunned, false);
+  assert.equal(g2.snapshot().chapter.progress, 1);
+  // not winded: block
+  place(g, b.x - 3, b.y); b.state = 'stalk'; b.cd = 5; g.update(DT, { thump: true });
+  assert.equal(b.hp, TUNING.boss.hp); assert.equal(b.state, 'block'); assert.ok(ev.includes('boss-block')); assert.equal(b.stunned, false);
+  run(g, 0.6, (gg) => { place(gg, b.x - 10, b.y); return {}; }); assert.notEqual(b.state, 'stunned'); assert.equal(b.hp, TUNING.boss.hp);
+});
+
+test('boss: enraged at hp 1; hp 0 -> defeated, ch6 done, win', () => {
+  const { g, s, b, ev } = bossGame({ state: 'winded', hp: 2 });
+  place(g, b.x - 3, b.y); g.update(DT, { thump: true });
+  assert.equal(b.hp, 1); assert.equal(g.snapshot().boss.enraged, true); assert.equal(g.outcome, null);
+  b.state = 'winded'; s.player.thumpCd = 0; g.update(DT, { thump: true });
+  assert.equal(b.state, 'defeated'); assert.equal(g.snapshot().boss.state, 'defeated'); assert.equal(g.snapshot().boss.enraged, false);
+  assert.ok(ev.includes('boss-defeated')); assert.equal(g.snapshot().chapter.done, true); assert.equal(g.snapshot().chapter.progress, TUNING.boss.hp);
+  assert.deepEqual(g.outcome, { win: true, reason: 'chapters' }); assert.ok(ev.includes('chapter-done'));
+});
+
+test('boss: bot beats level06 on most seeds; CAMPAIGN has all six chapters', async () => {
+  const { createBot } = await import('../../src/sim/autopilot.js'); const lvl = JSON.parse((await import('node:fs')).readFileSync(new URL('../../src/levels/level06.json', import.meta.url), 'utf8'));
+  let wins = 0;
+  for (const seed of [1, 2, 3, 4, 5]) { const g = createGame({ seed, level: lvl }), bot = createBot({ seed }); for (let i = 0; i < 90 / DT && !g.outcome; i++) g.update(DT, bot.decide(g)); if (g.outcome?.win) wins++; }
+  assert.ok(wins >= 4, 'bot wins ' + wins + '/5'); assert.deepEqual([...CAMPAIGN.chapters], ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6']);
 });

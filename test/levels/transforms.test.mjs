@@ -13,7 +13,7 @@ const base = () => ({
   spawns: [{ x: 1, y: 1 }],
   startAmmo: { bawlz: 4 },
   dropChance: 0.3,
-  waves: [{ groups: [{ kind: 'mouse', count: 10, hp: 10, speed: 2, every: 1 }, { kind: 'pete', count: 1, hp: 100, speed: 2, every: 0 }] }],
+  waves: [{ groups: [{ kind: 'mouse', count: 10, hp: 10, speed: 2, every: 1 }, { kind: 'raccoon', count: 1, hp: 100, speed: 2, every: 0 }] }],
 });
 const count = (l, kind) => l.waves.flatMap((w) => w.groups).filter((g) => g.kind === kind);
 
@@ -35,8 +35,8 @@ test('size k multiplies grid, coordinates and mouse counts; Pete never duplicate
     assert.equal(s.tiles[0].length, 4 * k);
     assert.equal(s.registers[0].x, 2 * k);
     assert.equal(count(s, 'mouse')[0].count, 10 * k);
-    assert.equal(count(s, 'pete').length, 1);
-    assert.equal(count(s, 'pete')[0].count, 1);
+    assert.equal(count(s, 'raccoon').length, 1);
+    assert.equal(count(s, 'raccoon')[0].count, 1);
   }
 });
 test('difficulty is monotonic in enemy count and register hp; Pete group untouched in count', () => {
@@ -45,12 +45,12 @@ test('difficulty is monotonic in enemy count and register hp; Pete group untouch
     assert.ok(count(c[i], 'mouse')[0].count >= count(c[i - 1], 'mouse')[0].count);
     assert.ok(c[i].registers[0].hp <= c[i - 1].registers[0].hp);
   }
-  assert.ok(c.every((l) => count(l, 'pete').length === 1 && count(l, 'pete')[0].count === 1));
+  assert.ok(c.every((l) => count(l, 'raccoon').length === 1 && count(l, 'raccoon')[0].count === 1));
 });
 test('size and difficulty compose in either order to the same group counts', () => {
   const a = applyDifficulty(applySize(base(), 2), 'hard');
   assert.equal(a.size, 2); assert.equal(a.difficulty, 'hard');
-  assert.equal(count(a, 'pete').length, 1);
+  assert.equal(count(a, 'raccoon').length, 1);
 });
 
 // ---------------- generic shape (no tiles / waves / registers / Pete) ----------------

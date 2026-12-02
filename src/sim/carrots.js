@@ -2,7 +2,7 @@
 import { CHAPTERS, TUNING } from '../core/defs.js';
 import { hAt, rnd, samplePoint, zoneAt } from './world.js';
 import { hurtPlayer, setState } from './player.js';
-import { spawnEnemies } from './enemies.js';
+import { spawnEnemies, createBoss } from './enemies.js';
 
 const HOME_R = 2.2;           // golden carrot delivery radius around the home burrow
 export const CHAPTER_DONE_HOLD = 2;
@@ -11,7 +11,7 @@ function addCarrot(s, kind, x, y) { s.carrots.push({ id: s.nextId++, kind, x, y,
 
 export function startChapter(s, c, index) {
   const def = CHAPTERS.find((q) => q.id === c.chapters[index]) ?? CHAPTERS[0], o = def.objective, p = s.player;
-  s.ch = { index, id: def.id, title: def.title, hint: def.hint, kind: o.kind, progress: 0, target: o.kind === 'carrots' ? o.count : o.kind === 'golden' ? 2 : 1, done: false, doneT: 0, zone: def.zone, def };
+  s.ch = { index, id: def.id, title: def.title, hint: def.hint, kind: o.kind, progress: 0, target: o.kind === 'carrots' ? o.count : o.kind === 'golden' ? 2 : o.kind === 'boss' ? TUNING.boss.hp : 1, done: false, doneT: 0, zone: def.zone, def };
   const goods = [];
   for (let i = 0; i < def.spawns.good; i++) {
     let q = null;
@@ -32,6 +32,7 @@ export function startChapter(s, c, index) {
   if (o.kind === 'golden') addCarrot(s, 'golden', o.x, o.y);
   if (o.kind === 'reach') s.reach = { x: o.x, y: o.y };
   spawnEnemies(s, def.spawns, def.zone);
+  if (o.kind === 'boss') s.enemies.push(createBoss(s, o.x, o.y));
   c.emit('chapter', { index, id: def.id, title: def.title });
 }
 
@@ -63,11 +64,14 @@ export function stepCarrots(s, c, dt) {
   }
   if (s.outcome) { updateGoal(s); return; }
   const o = ch.def.objective;
-  if (ch.kind === 'carrots' && ch.progress >= ch.target) completeChapter(s, c);
+  if (ch.kind === 'boss') { const b = bossOf(s); if (b) { ch.progress = b.maxHp - b.hp; if (b.state === 'defeated') completeChapter(s, c); } }
+  else if (ch.kind === 'carrots' && ch.progress >= ch.target) completeChapter(s, c);
   else if (ch.kind === 'reach' && Math.hypot(o.x - p.x, o.y - p.y) < TUNING.goalRadius * 3) { ch.progress = 1; completeChapter(s, c); }
   else if (ch.kind === 'golden' && p.carrying === 'golden' && Math.hypot(o.homeX - p.x, o.homeY - p.y) < HOME_R) { ch.progress = 2; p.carrying = null; completeChapter(s, c); }
   updateGoal(s);
 }
+
+const bossOf = (s) => { for (let i = 0; i < s.enemies.length; i++) if (s.enemies[i].kind === 'boss') return s.enemies[i]; return null; };
 
 export function updateGoal(s) {
   const p = s.player, ch = s.ch, g = s.goal, o = ch.def.objective;
@@ -76,6 +80,7 @@ export function updateGoal(s) {
     return;
   }
   if (ch.kind === 'reach') { g.x = o.x; g.y = o.y; return; }
+  if (ch.kind === 'boss') { const b = bossOf(s); g.x = b ? b.x : o.x; g.y = b ? b.y : o.y; return; }
   let best = -1, bd = Infinity;
   for (let i = 0; i < s.carrots.length; i++) {
     const q = s.carrots[i]; if (q.taken || q.kind !== 'good') continue;

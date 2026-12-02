@@ -29,9 +29,16 @@ export function objectiveText(ch) {
   return ch.hint ?? '';
 }
 
+/** Boss bar model from snap.boss: { hp, maxHp, pct 0..1, enraged, defeated } or null. */
+export function bossModel(snap) {
+  const b = snap?.boss; if (!b) return null;
+  const maxHp = Math.max(1, b.maxHp ?? 1), hp = Math.max(0, Math.min(maxHp, b.hp ?? 0));
+  return { hp, maxHp, pct: hp / maxHp, enraged: !!b.enraged, defeated: b.state === 'defeated' || hp <= 0 };
+}
+
 export const STORY = 'Dumb Bunny just wants breakfast. But the carrots in Mowed Meadow have gone radioactive and glow green, ' +
-  'and nobody wants a glowing bunny. Parring the fencing ferret lunges from the bushes, Parkway Pete the raccoon pelts you with ' +
-  'traffic cones, and the Fox is hunting you across the whole map. Eat the good carrots, dodge the glowing ones, and steal the Golden Carrot!';
+  'and nobody wants a glowing bunny. Fencing ferrets lunge from the bushes, the Parkway raccoon gang pelts you with ' +
+  'traffic cones, the Fox is hunting you across the whole map, and a road-rage rat named Perring Parkway Pete is waiting at the end. Eat the good carrots, dodge the glowing ones, and steal the Golden Carrot!';
 const CONTROLS = [
   ['Move', 'WASD / Arrows / left stick'], ['Sprint', 'Shift / RUN'], ['Hop', 'Space / HOP'],
   ['Thump', 'E or F / THUMP'], ['Mute', 'M'], ['Pause', 'P or Esc'],
@@ -64,7 +71,10 @@ export function createHud(root) {
   const touch = createTouch(root);
   const muteBtn = h('button', 'mutebtn', ''); muteBtn.type = 'button'; muteBtn.hidden = true;
   const screen = h('div', 'screen'); screen.hidden = true;
-  root.append(vignette, top, banner, toastEl, muteBtn, screen);
+  const bossBar = h('div', 'bossbar'), bossName = h('div', 'bossname', 'PERRING PARKWAY PETE'), bossTag = h('span', 'bosstag', 'ENRAGED');
+  const bossPips = h('div', 'bosspips'); bossBar.append(bossName, bossPips); bossName.append(bossTag); bossBar.hidden = true;
+  let bossKey = '', bossHp = -1;
+  root.append(vignette, top, bossBar, banner, toastEl, muteBtn, screen);
 
   let paused = false, lastChapter = null, bannerT = 0, toastT = 0, doneShown = -1, heartKey = '';
 
@@ -93,6 +103,15 @@ export function createHud(root) {
     if (ch && lastChapter !== ch.id) { lastChapter = ch.id; doneShown = -1; showBanner(ch); }
     if (ch?.done && doneShown !== ch.index) { doneShown = ch.index; toast('Chapter complete! Nice hopping!'); }
     const d = foxDanger(snap); dFill.style.width = `${d * 100}%`; danger.classList.toggle('hot', d >= 0.99); danger.style.opacity = d > 0 ? 1 : 0.35;
+    const bm = bossModel(snap); bossBar.hidden = !bm;
+    if (bm) {
+      const key = `${bm.maxHp}`;
+      if (key !== bossKey) { bossKey = key; bossPips.replaceChildren(...Array.from({ length: bm.maxHp }, () => h('span', 'pip'))); }
+      [...bossPips.children].forEach((n, i) => n.classList.toggle('empty', i >= bm.hp));
+      bossTag.hidden = !bm.enraged; bossBar.classList.toggle('enraged', bm.enraged); bossBar.classList.toggle('defeated', bm.defeated);
+      if (bossHp >= 0 && bm.hp < bossHp) { bossBar.classList.remove('hit'); void bossBar.offsetWidth; bossBar.classList.add('hit'); }
+      bossHp = bm.hp;
+    } else bossHp = -1;
     mini.draw(snap);
   }
   function overlay(cls, ...kids) {

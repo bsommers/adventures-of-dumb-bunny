@@ -8,14 +8,18 @@ shadows, image-based lighting, ACES tone mapping, bloom on everything radioactiv
 
 ## Story
 Dumb Bunny just wants breakfast. He wakes in his burrow in the **Mowed Meadow**, ringed by **Bramblewood Forest**, and the carrots have gone
-strange: some are good, some are **radioactive** and glow green. Eat the good ones, dodge the glowing ones, and watch out for:
+strange: some are good, some are **radioactive** and glow green. Behind it all is the big boss, **Perring Parkway Pete**: a feral,
+red-eyed road-rage rat in scrap armour who rules Perring Parkway. Eat the good carrots, dodge the glowing ones, and watch out for:
 
-- **Parring**, a fencing ferret who lunges from the bushes and parries your thump if you hit him from the front;
-- **Parkway Pete**, a raccoon in a hi-vis vest who patrols the Parkway and throws traffic cones (hop over them);
+- **Pete's gang**: **Fencing Ferrets** that lunge from the bushes and parry your thump if you hit them from the front, and
+  **Parkway Raccoons** in hi-vis vests who patrol the Parkway and throw traffic cones (hop over them);
 - **The Fox**, who hunts you across the whole map by sight and smell. Hide in bushes or dive into a burrow to lose him.
 
-Five chapters across five zones (Mowed Meadow, Bramblewood Forest, The Parkway, Glowbog Marsh, Fox Den Hill) end with stealing the
-**Golden Carrot** from the Fox Den and running it home.
+Six chapters across five zones (Mowed Meadow, Bramblewood Forest, Perring Parkway, Glowbog Marsh, Fox Den Hill). Steal the
+**Golden Carrot** from the Fox Den and run it home, then face **Perring Parkway Pete** in a showdown on his Parkway: dodge his charge,
+and thump him while he is winded.
+
+![Perring Parkway Pete on his Parkway](docs/images/boss.png)
 
 ## Controls
 | Action | Keyboard | Touch |
@@ -34,10 +38,10 @@ No install and no build: Node 18+ for the dev server and tools, any WebGL2 brows
 ```sh
 npm start                 # http://127.0.0.1:4781/
 npm run lan               # game + swarm tracker on your LAN address (e.g. http://192.168.1.x:8091/ and :4790/); npm run lan:stop
-npm test                  # 268 unit/system tests (sim, render math, HUD, botplay contract)
+npm test                  # unit/system tests (sim, render math, HUD, botplay contract)
 npm run verify            # import lint + tests + bot plays every chapter (must clear >= 80% of seeds)
 ```
-URL options: `?autostart=1&seed=N` skips the title, `&bot=1` lets the autopilot play, `&q=low|med|high` forces graphics quality
+URL options: `?autostart=1&seed=N` skips the title, `&bot=1` lets the autopilot play, `&chapter=N` jumps to a chapter (`&chapter=6` is the Perring Parkway Pete showdown), `&q=low|med|high` forces graphics quality
 (otherwise it adapts to frame rate).
 
 ## How it is built
@@ -47,11 +51,11 @@ agent reports are in [docs/swarm/reports/](docs/swarm/reports/).
 
 ```
 src/core/      defs (TUNING, ZONES, CHAPTERS), event bus, settings
-src/sim/       pure deterministic sim: terrain, world layout, player, enemies (Parring, Pete, Fox AI), carrots, chapters, autopilot bot
+src/sim/       pure deterministic sim: terrain, world layout, player, enemies (ferrets, raccoons, Fox AI, Perring Parkway Pete boss), carrots, chapters, autopilot bot
 src/render/    three.js: scene (sky, IBL, shadows, bloom), world (terrain, instanced forest, wind grass, road, marsh), camera rig,
-               camera occlusion, characters (GLB bunny rigged by part pivots; procedural Fox/Pete/Parring), fx
+               camera occlusion, characters (GLB bunny rigged by part pivots; skinned, animated Perring Parkway Pete GLB; procedural Fox/raccoons/ferrets), fx
 src/ui/        HUD, minimap, touch controls, title/pause/end screens        src/audio/  WebAudio-synthesised music + sfx
-vendor/three/  three.js r187 (MIT)       assets/  Dumb Bunny GLB + reference renders
+vendor/three/  three.js r187 (MIT)       assets/  Dumb Bunny and Perring Parkway Pete GLBs + reference renders
 ```
 
 ![Characters](docs/images/characters.png)
@@ -64,7 +68,8 @@ vendor/three/  three.js r187 (MIT)       assets/  Dumb Bunny GLB + reference ren
 | `tools/3d/group-to-glb.mjs` | three.js Group -> GLB in Node (baked transforms, indices, PBR, sheen, emissive strength) |
 | `tools/3d/glb-roundtrip-check.mjs` | parses GLBs with three's GLTFLoader in Node |
 | `tools/3d/glb-preview.mjs` + `.html` | headless-Chrome preview PNGs of GLB files |
-| `tools/export-creatures.mjs` | exports Fox, Pete, Parring, carrots and cone as GLB (`npm run export:creatures`) |
+| `tools/3d/glb-shrink-textures.mjs` | resizes and re-encodes a GLB's embedded textures (Pete: 45 MB -> 4 MB, rig and clips untouched) |
+| `tools/export-creatures.mjs` | exports Fox, raccoon, ferret, carrots and cone as GLB (`npm run export:creatures`) |
 | `tools/library-attach-previews.mjs` | attaches preview PNGs to models in a game-factory asset library |
 | `scripts/lan.sh` | serves game + tracker on the LAN address |
 
@@ -72,4 +77,5 @@ The characters are published as a game-factory asset library in `../dumb-bunny-a
 
 ## Credits and license
 Code: MIT. Dumb Bunny model and renders: from [bsommers/dumb-bunny](https://github.com/bsommers/dumb-bunny). three.js: MIT
-(`vendor/three/LICENSE`). Everything else (Fox, Parkway Pete, Parring, world, audio) is procedural and original to this game.
+(`vendor/three/LICENSE`). Perring Parkway Pete model: from bsommers' `cheesemageddon` game (textures downsized). Everything else
+(Fox, raccoons, ferrets, world, audio) is procedural and original to this game.

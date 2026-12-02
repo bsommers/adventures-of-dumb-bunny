@@ -1,7 +1,7 @@
 // Entry point / glue (owner: orchestrator; see ARCHITECTURE.md "main.js").
 // Fixed-step sim at DT; the three.js renderer, HUD and audio are dynamic imports that only load when WebGL exists, so Node tests
 // (test/system/botplay-contract.test.mjs) can import this file with a fake DOM and see the pure sim advance.
-// Smoke convention (docs/BOTPLAY.md): ?autostart=1[&seed=N][&bot=1][&q=low|med|high] starts at once; window.__game is published.
+// Smoke convention (docs/BOTPLAY.md): ?autostart=1[&seed=N][&bot=1][&q=low|med|high][&chapter=N] starts at once; window.__game is published.
 import { createBus } from './core/events.js';
 import { DT } from './core/defs.js';
 import { createGame, CAMPAIGN } from './sim/game.js';
@@ -12,6 +12,7 @@ const params = new URLSearchParams(typeof location !== 'undefined' ? location.se
 const autostart = params.get('autostart') === '1';
 const seedParam = Number(params.get('seed'));
 const botParam = params.get('bot') === '1';
+const chapterParam = Math.trunc(Number(params.get('chapter')));   // ?chapter=6 jumps straight to that chapter (e.g. the boss)
 const canvas = document.getElementById('game');
 const hasGL = typeof window !== 'undefined' && typeof window.WebGLRenderingContext !== 'undefined';
 
@@ -29,7 +30,9 @@ function publish(gm, sd) {
 
 function startGame(opts = {}) {
   seed = Number.isFinite(opts.seed) && opts.seed > 0 ? opts.seed : (Date.now() % 100000) + 1;
-  game = createGame({ seed, level: CAMPAIGN, bus });
+  const from = chapterParam >= 1 && chapterParam <= CAMPAIGN.chapters.length ? chapterParam - 1 : 0;
+  const level = from ? { ...CAMPAIGN, chapters: CAMPAIGN.chapters.slice(from), ...(from === CAMPAIGN.chapters.length - 1 ? { player: { x: 42, y: -6 } } : {}) } : CAMPAIGN;
+  game = createGame({ seed, level, bus });
   bot = opts.bot ? createBot({ skill: 2, seed }) : null;
   acc = 0; started = true; endShown = false;
   publish(game, seed);
@@ -89,7 +92,7 @@ function frame(now) {
   if (!view) return;
   const snap = game ? game.snapshot() : null;
   if (snap) {
-    view.rig.update(real, snap.player, heightAt);
+    updateCamera(snap, real);
     view.occl?.update(real, snap.player);
     view.ctx.setShadowTarget?.(snap.player.x, snap.player.h, snap.player.y);
     view.chars.update(real, snap);
@@ -100,6 +103,20 @@ function frame(now) {
   view.world.update(real, snap, view.ctx.camera);
   view.ctx.render();
   adaptQuality(real);
+}
+
+// Boss framing: while Perring Parkway Pete is up and within 30 m the camera pulls back 3 m, flattens its pitch and aims a bit higher,
+// so both the bunny and the 1.9 m boss stay in frame. Eased over ~0.5 s; the player's own zoom/pitch are restored after the update.
+let bossMix = 0;
+const camTarget = { x: 0, y: 0, h: 0 };
+function updateCamera(snap, dt) {
+  const p = snap.player, rig = view.rig, b = snap.boss && snap.boss.state !== 'defeated' ? snap.enemies.find((e) => e.id === snap.boss.id) : null;
+  bossMix += ((b && Math.hypot(b.x - p.x, b.y - p.y) < 30 ? 1 : 0) - bossMix) * Math.min(1, dt * 4);
+  camTarget.x = p.x; camTarget.y = p.y; camTarget.h = p.h + 0.5 * bossMix;
+  const d0 = rig.dist, p0 = rig.pitch;
+  rig.dist = d0 + 3 * bossMix; rig.pitch = p0 + (Math.min(p0, 0.2) - p0) * bossMix;
+  rig.update(dt, camTarget, heightAt);
+  rig.dist = d0; rig.pitch = p0;
 }
 
 // Adaptive quality: if the frame rate stays under 40 fps for ~4 s, step quality down once per level.
