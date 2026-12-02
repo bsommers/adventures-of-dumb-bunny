@@ -1,0 +1,24 @@
+{
+  "name": "the-adventures-of-dumb-bunny",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "lint:imports": "node tools/check-imports.mjs",
+    "verify": "node scripts/verify.mjs",
+    "start": "node tools/serve.mjs",
+    "build": "node tools/build-web.mjs --zip",
+    "package": "node tools/package-desktop.mjs --platform linux",
+    "package:all": "node tools/package-desktop.mjs --platform all",
+    "smoke:web": "bash tools/smoke_web.sh $PWD/dist/$npm_package_name.html",
+    "smoke:desktop": "sh tools/desktop/smoke_linux.sh",
+    "tracker": "TRACKER_ROOT=$PWD node tools/swarm-tracker/dashboard/server.mjs",
+    "plan": "TRACKER_ROOT=$PWD node tools/swarm-tracker/bin/swarm-plan.mjs",
+    "test": "node scripts/test.mjs",
+    "lan": "bash scripts/lan.sh",
+    "lan:stop": "bash scripts/lan.sh stop",
+    "export:creatures": "node --import ./tools/3d/three-node-loader.mjs tools/export-creatures.mjs && node --import ./tools/3d/three-node-loader.mjs tools/3d/glb-roundtrip-check.mjs out/creatures/*.glb",
+    "previews": "node tools/3d/glb-preview.mjs out/creatures/*.glb"
+  },
+  "description": "Open-world 3D cartoon adventure: Dumb Bunny vs radioactive carrots, Parring, Parkway Pete and an evil Fox"
+}
