@@ -178,3 +178,10 @@ html,body{margin:0;height:100%;background:#000;color:#2a1a0a;overflow:hidden;ove
 }
 @media (max-width: 480px) { .hud-mid .hint { max-width: 90vw; } .hud-top { flex-wrap: wrap; } .hud-mid { order: 3; flex-basis: 100%; } .hud-left, .hud-right { min-width: 0; } }
 .dbhud.idle .hud-top, .dbhud.idle .bossbar, .dbhud.idle .banner, .dbhud.idle .toast { display: none; }
+/* Phone landscape: the Options view (the only panel made of .row children) goes two columns so all 7 settings + Back fit without scrolling. */
+@media (max-height: 500px) and (orientation: landscape) {
+  #startmenu .panel:has(> .row) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; row-gap: 2px; width: min(760px, 96vw); max-width: 96vw; }
+  #startmenu .panel:has(> .row) > :not(.row) { grid-column: 1 / -1; }
+  #startmenu .panel:has(> .row) h2 { font-size: 20px; margin: 0; }
+  #startmenu .panel:has(> .row) .row input[type=range] { min-width: 80px; }
+}
