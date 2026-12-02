@@ -31,7 +31,9 @@ and thump him while he is winded.
 | Sprint | Shift | RUN |
 | Hop | Space | HOP |
 | Thump (stun nearby enemies) | E or F | THUMP |
-| Pause / mute | P or Esc / M | |
+| Pause menu (resume, controls, options, exit to main menu) / mute | Esc or P / M | pause button (top right) |
+
+The title screen has Play, Controls, Options (master, SFX and music volume, graphics quality, camera sensitivity, invert Y) and Top Scores (saved in this browser).
 
 Eating a radioactive carrot costs a heart, makes you glow (the Fox spots you from 3x farther) and wobbles your steering for a few seconds.
 

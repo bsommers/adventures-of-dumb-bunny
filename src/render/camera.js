@@ -5,14 +5,14 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export function createCameraRig(camera, domElement, opts = {}) {
   const rig = {
     yaw: opts.yaw ?? Math.PI / 2, pitch: opts.pitch ?? 0.42, dist: opts.dist ?? 5.5,
-    minDist: 2.5, maxDist: 18, minPitch: 0.05, maxPitch: 1.35, sensitivity: 0.0058, lookHeight: 1.1,
+    minDist: 2.5, maxDist: 18, minPitch: 0.05, maxPitch: 1.35, sensitivity: 0.0058, invertY: false, lookHeight: 1.1,
     follow: 14, ready: false, locked: false, update, lock, dispose, snap: () => { rig.ready = false; },
   };
   let tx = 0, ty = 0, th = 0, drag = null;
 
   function look(dx, dy) {
     rig.yaw -= dx * rig.sensitivity;            // drag right -> turn clockwise (forward swings toward the right-hand side)
-    rig.pitch = clamp(rig.pitch + dy * rig.sensitivity, rig.minPitch, rig.maxPitch);
+    rig.pitch = clamp(rig.pitch + (rig.invertY ? -dy : dy) * rig.sensitivity, rig.minPitch, rig.maxPitch);
   }
   const onDown = (e) => {
     if (e.pointerType === 'touch' && domElement.clientWidth && e.clientX < domElement.clientWidth / 2) return;

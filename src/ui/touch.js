@@ -7,6 +7,15 @@ export function joyVector(ox, oy, x, y, radius = 52) {
   return { dx, dy };
 }
 
+/** Touch UI wanted? Coarse primary pointer (phones, iPad), touch events, or the ?touch=1 test override (never on a plain desktop). */
+export function isTouchDevice(g = globalThis) {
+  try {
+    if (/[?&]touch=1\b/.test(g.location?.search ?? '')) return true;
+    if (typeof g.matchMedia === 'function' && (g.matchMedia('(pointer: coarse)').matches || g.matchMedia('(any-pointer: coarse)').matches)) return true;
+    return 'ontouchstart' in g || (g.navigator?.maxTouchPoints ?? 0) > 0;
+  } catch { return false; }
+}
+
 export function createTouch(root) {
   const state = { dx: 0, dy: 0, sprint: false, jumpEdge: false, thumpEdge: false };
   const out = { dx: 0, dy: 0, jump: false, sprint: false, thump: false };
@@ -16,7 +25,7 @@ export function createTouch(root) {
     state.jumpEdge = state.thumpEdge = false; // edge-triggered: consumed once read
     return out;
   };
-  if (typeof document === 'undefined') return { el: null, input, show() {} };
+  if (typeof document === 'undefined') return { el: null, input, show() {}, suppress() {} };
   const el = document.createElement('div');
   el.className = 'touch';
   el.innerHTML = '<div class="joy"><div class="knob"></div></div><div class="tbtns">' +
@@ -50,10 +59,13 @@ export function createTouch(root) {
   bind('.hop', () => { state.jumpEdge = true; });
   bind('.thump', () => { state.thumpEdge = true; });
   bind('.sprint', () => { state.sprint = true; }, () => { state.sprint = false; });
-  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-  const show = (on) => { el.style.display = on ? '' : 'none'; };
-  show(coarse || 'ontouchstart' in globalThis);
+  let avail = false, hushed = false;
+  const apply = () => { el.style.display = avail && !hushed ? '' : 'none'; };
+  const show = (on) => { avail = !!on; apply(); };
+  /** Hide the controls while a menu is open (and clear any held stick/buttons). */
+  const suppress = (on) => { hushed = !!on; if (hushed) { state.dx = state.dy = 0; state.sprint = false; knob.style.transform = ''; } apply(); };
+  show(isTouchDevice());
   // a first touch anywhere reveals the controls on hybrid devices
   globalThis.addEventListener?.('touchstart', () => show(true), { once: true, passive: true });
-  return { el, input, show };
+  return { el, input, show, suppress };
 }

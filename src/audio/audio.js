@@ -20,19 +20,22 @@ export function tensionOf(snap) {
 }
 
 export function createAudio(bus) {
-  let muted = loadMuted(), ctx = null, master = null, music = null, tension = 0, stepT = 0, lastSnap = null;
+  let muted = loadMuted(), ctx = null, master = null, sfxBus = null, musicBus = null, music = null, tension = 0, stepT = 0, lastSnap = null;
+  const vol = { master: 0.8, sfx: 1, music: 0.7 };   // settings-driven levels (setVolumes); master -> destination, sfx/music sit under it
   const AC = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   function ensure() {
     if (ctx || !AC) return ctx;
     try {
-      ctx = new AC(); master = ctx.createGain(); master.gain.value = muted ? 0 : 0.8; master.connect(ctx.destination);
-      music = createMusic(ctx, master);
+      ctx = new AC(); master = ctx.createGain(); master.connect(ctx.destination);
+      sfxBus = ctx.createGain(); sfxBus.connect(master); musicBus = ctx.createGain(); musicBus.connect(master);
+      applyGains(true);
+      music = createMusic(ctx, musicBus);
     } catch { ctx = null; }
     return ctx;
   }
   function play(name, payload) {
     if (!ctx || muted) return;
-    try { SFX[name]?.(ctx, master, payload); } catch { /* never let audio break the game */ }
+    try { SFX[name]?.(ctx, sfxBus, payload); } catch { /* never let audio break the game */ }
   }
   const offs = [];
   for (const name of Object.keys(SFX)) offs.push(bus?.on?.(name, (p) => play(name, p)));
@@ -41,9 +44,17 @@ export function createAudio(bus) {
     if (ctx.state === 'suspended') ctx.resume?.();
     music?.start();
   }
-  function setMuted(b) {
-    muted = !!b; saveMuted(muted);
-    if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.8, ctx.currentTime, 0.05);
+  function applyGains(now = false) {
+    if (!ctx) return;
+    const t = ctx.currentTime, set = (n, v) => (now || !n.gain.setTargetAtTime ? (n.gain.value = v) : n.gain.setTargetAtTime(v, t, 0.05));
+    set(master, muted ? 0 : vol.master); set(sfxBus, vol.sfx); set(musicBus, vol.music);
+  }
+  function setMuted(b) { muted = !!b; saveMuted(muted); applyGains(); }
+  /** Settings hook: { master, sfx, music, mute } (each optional, 0..1 / boolean). Safe before the AudioContext exists. */
+  function setVolumes(v = {}) {
+    for (const k of ['master', 'sfx', 'music']) if (Number.isFinite(v[k])) vol[k] = Math.min(1, Math.max(0, v[k]));
+    if (typeof v.mute === 'boolean') { muted = v.mute; saveMuted(muted); }
+    applyGains();
   }
   function update(snap, dt = 1 / 60) {
     lastSnap = snap;
@@ -56,9 +67,9 @@ export function createAudio(bus) {
       stepT -= dt;
       if (stepT <= 0) {
         const s = footstepSpec(p.zone, p.state === 'sprint');
-        stepT = s.interval; playStep(ctx, master, s);
+        stepT = s.interval; playStep(ctx, sfxBus, s);
       }
     } else stepT = 0;
   }
-  return { unlock, update, setMuted, isMuted: () => muted, dispose() { offs.forEach((o) => o?.()); music?.stop(); ctx?.close?.(); }, _snap: () => lastSnap };
+  return { unlock, update, setMuted, setVolumes, volumes: () => ({ ...vol, mute: muted }), isMuted: () => muted, dispose() { offs.forEach((o) => o?.()); music?.stop(); ctx?.close?.(); }, _snap: () => lastSnap };
 }

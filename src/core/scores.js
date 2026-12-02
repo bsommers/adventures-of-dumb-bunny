@@ -20,6 +20,7 @@ export function sanitizeScores(o) {
         win: !!e.win,
         t: Number.isFinite(e.t) ? Math.round(e.t * 10) / 10 : 0,
         date: typeof e.date === 'string' ? e.date.slice(0, 10) : '',
+        ...(Number.isFinite(e.chapters) ? { chapters: Math.max(0, Math.floor(e.chapters)) } : {}),
       }))
       .sort((a, b) => b.score - a.score)
       .slice(0, MAX_PER_LEVEL);
@@ -38,7 +39,7 @@ export function loadScores(storage) {
 export function recordScore(levelId, entry, storage, now = new Date()) {
   const all = loadScores(storage);
   const list = all[levelId] ?? [];
-  const e = { score: entry.score, win: !!entry.win, t: entry.t, date: now.toISOString() };
+  const e = { score: entry.score, win: !!entry.win, t: entry.t, date: now.toISOString(), ...(Number.isFinite(entry.chapters) ? { chapters: entry.chapters } : {}) };
   list.push(e);
   all[levelId] = list;
   const clean = sanitizeScores(all);

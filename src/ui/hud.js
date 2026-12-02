@@ -53,7 +53,7 @@ function h(tag, cls, text) {
 
 export function createHud(root) {
   root = root ?? document.getElementById('hud') ?? document.body;
-  root.classList.add('dbhud');
+  root.classList.add('dbhud', 'idle');   // 'idle' hides the in-game HUD until a run is shown (title / after quit)
   const top = h('div', 'hud-top'), left = h('div', 'hud-left'), right = h('div', 'hud-right');
   const hearts = h('div', 'hearts');
   const stamWrap = h('div', 'bar stam'), stamFill = h('div', 'fill'); stamWrap.append(stamFill);
@@ -86,8 +86,10 @@ export function createHud(root) {
     banner.replaceChildren(h('div', 'b1', `Chapter ${ch.index + 1}`), h('div', 'b2', ch.title ?? ''), h('div', 'b3', ch.hint ?? ''));
     banner.classList.add('show'); clearTimeout(bannerT); bannerT = setTimeout(() => banner.classList.remove('show'), 4200);
   }
+  function setActive(on) { root.classList.toggle('idle', !on); }
   function update(snap) {
     const p = snap?.player; if (!p) return;
+    setActive(true);
     const hm = heartsModel(p.hp, p.maxHp), key = hm.map(Number).join('');
     if (key !== heartKey) {
       heartKey = key;
@@ -122,6 +124,7 @@ export function createHud(root) {
     const b = h('button', cls, label); b.type = 'button'; b.addEventListener('click', fn); return b;
   }
   function hide() { screen.hidden = true; screen.replaceChildren(); }
+  /** Legacy title card (the game now opens the generic menu instead; kept for the harness pages). */
   function showTitle(onStart) {
     const rows = CONTROLS.map(([a, b2]) => { const r = h('div', 'crow'); r.append(h('b', null, a), h('span', null, b2)); return r; });
     const ctl = h('div', 'controls'); ctl.append(...rows);
@@ -129,17 +132,18 @@ export function createHud(root) {
     overlay('title', h('h1', null, 'The Adventures of Dumb Bunny'), h('p', 'story', STORY), ctl, start);
     start.focus?.();
   }
-  function showEnd(outcome, snap, onRestart) {
+  function showEnd(outcome, snap, onRestart, onMenu) {
     const win = !!outcome?.win;
     overlay(win ? 'end win' : 'end lose', h('h1', null, win ? 'You did it, Dumb Bunny!' : 'Oh no, Dumb Bunny!'),
       h('p', 'story', win ? 'Breakfast is saved (and you only glowed a little).' : 'The meadow got a bit too exciting. Shake it off and try again!'),
-      h('div', 'finalscore', `Score ${snap?.score ?? 0}`), btn('Restart', () => { hide(); onRestart?.(); }));
+      h('div', 'finalscore', `Score ${snap?.score ?? 0}`), btn('Play again', () => { hide(); onRestart?.(); }),
+      ...(onMenu ? [btn('Main menu', () => { hide(); onMenu(); }, 'big alt')] : []));
   }
   function showPause(open, onResume) {
     paused = !!open;
     if (!open) { hide(); return; }
     overlay('pause', h('h1', null, 'Paused'), btn('Resume', () => { showPause(false); onResume?.(); }));
   }
-  return { update, toast, showTitle, showEnd, showPause, isPaused: () => paused, touchInput: () => touch.input(),
+  return { update, toast, showTitle, showEnd, showPause, hideScreen: hide, setActive, isPaused: () => paused, touchInput: () => touch.input(), suppressTouch: (on) => touch.suppress?.(on),
     setMuteButton(muted, onToggle) { muteBtn.hidden = false; muteBtn.textContent = muted ? '🔇' : '🔊'; muteBtn.onclick = onToggle; } };
 }
