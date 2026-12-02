@@ -18,7 +18,10 @@
     "lan": "bash scripts/lan.sh",
     "lan:stop": "bash scripts/lan.sh stop",
     "export:creatures": "node --import ./tools/3d/three-node-loader.mjs tools/export-creatures.mjs && node --import ./tools/3d/three-node-loader.mjs tools/3d/glb-roundtrip-check.mjs out/creatures/*.glb",
-    "previews": "node tools/3d/glb-preview.mjs out/creatures/*.glb"
+    "previews": "node tools/3d/glb-preview.mjs out/creatures/*.glb",
+    "pages:build": "node tools/build-pages.mjs",
+    "pages:check": "node tools/build-pages.mjs --check",
+    "pages": "node tools/build-pages.mjs && node tools/serve-pages.mjs"
   },
   "description": "Open-world 3D cartoon adventure: Dumb Bunny vs radioactive carrots, Parring, Parkway Pete and an evil Fox"
 }

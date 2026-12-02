@@ -4,6 +4,8 @@ An open-world 3D browser game starring **Dumb Bunny**, the restored vintage rubb
 [bsommers.github.io/dumb-bunny](https://bsommers.github.io/dumb-bunny/). Cartoon shapes, photoreal rendering: PBR fur sheen, soft
 shadows, image-based lighting, ACES tone mapping, bloom on everything radioactive.
 
+**[Play online](https://bsommers.github.io/adventures-of-dumb-bunny/play/)** | [Project site and docs viewer](https://bsommers.github.io/adventures-of-dumb-bunny/)
+
 ![Dumb Bunny in Bramblewood Forest](docs/images/forest.png)
 
 ## Story

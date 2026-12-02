@@ -1,0 +1,180 @@
+{
+  "generatedFrom": "src/core/defs.js",
+  "counts": {
+    "chapters": 6,
+    "characters": 5,
+    "zones": 5,
+    "enemies": 4
+  },
+  "zones": [
+    "Mowed Meadow",
+    "Fox Den Hill",
+    "Glowbog Marsh",
+    "The Parkway",
+    "Bramblewood Forest"
+  ],
+  "chapters": [
+    {
+      "n": 1,
+      "id": "ch1",
+      "title": "Breakfast in the Mowed Meadow",
+      "zone": "Mowed Meadow",
+      "hint": "Eat 8 good carrots. The glowing green ones are radioactive!",
+      "objective": "carrots",
+      "objectiveLabel": "Eat good carrots",
+      "count": 8,
+      "url": "play/?autostart=1&chapter=1"
+    },
+    {
+      "n": 2,
+      "id": "ch2",
+      "title": "Into Bramblewood",
+      "zone": "Bramblewood Forest",
+      "hint": "The Fox has your scent. Hide in bushes, thump to stun.",
+      "objective": "carrots",
+      "objectiveLabel": "Eat good carrots",
+      "count": 6,
+      "url": "play/?autostart=1&chapter=2"
+    },
+    {
+      "n": 3,
+      "id": "ch3",
+      "title": "Perring Parkway",
+      "zone": "The Parkway",
+      "hint": "Pete’s raccoon gang throws traffic cones. Hop over them!",
+      "objective": "carrots",
+      "objectiveLabel": "Eat good carrots",
+      "count": 6,
+      "url": "play/?autostart=1&chapter=3"
+    },
+    {
+      "n": 4,
+      "id": "ch4",
+      "title": "The Glowbog",
+      "zone": "Glowbog Marsh",
+      "hint": "Almost everything here glows. Look closely.",
+      "objective": "carrots",
+      "objectiveLabel": "Eat good carrots",
+      "count": 5,
+      "url": "play/?autostart=1&chapter=4"
+    },
+    {
+      "n": 5,
+      "id": "ch5",
+      "title": "The Golden Carrot",
+      "zone": "Fox Den Hill",
+      "hint": "Steal the Golden Carrot from the Fox Den and run home!",
+      "objective": "golden",
+      "objectiveLabel": "Steal the Golden Carrot",
+      "count": null,
+      "url": "play/?autostart=1&chapter=5"
+    },
+    {
+      "n": 6,
+      "id": "ch6",
+      "title": "Showdown on Perring Parkway",
+      "zone": "The Parkway",
+      "hint": "Perring Parkway Pete wants your carrots. Dodge his charge, then thump him while he is winded!",
+      "objective": "boss",
+      "objectiveLabel": "Defeat the boss",
+      "count": null,
+      "url": "play/?autostart=1&chapter=6"
+    }
+  ],
+  "characters": [
+    {
+      "name": "Dumb Bunny",
+      "description": "You. A restored vintage rubber-face plush rabbit who just wants breakfast. Hops, sprints and thumps."
+    },
+    {
+      "name": "Parkway Raccoon",
+      "description": "Hi-vis-vest road crew of Pete’s gang. Patrols the Parkway and throws traffic cones: hop over them."
+    },
+    {
+      "name": "Fencing Ferret",
+      "description": "Lunges from the bushes and parries your thump if you hit it from the front. Flank it."
+    },
+    {
+      "name": "The Fox",
+      "description": "Hunts you across the whole map by sight and smell. Hide in bushes or dive into a burrow to lose him."
+    },
+    {
+      "name": "Perring Parkway Pete",
+      "description": "Feral, red-eyed road-rage rat in scrap armour. Charges, then is winded: thump him then."
+    }
+  ],
+  "controls": [
+    {
+      "action": "Move (camera-relative)",
+      "keyboard": "WASD / arrows",
+      "touch": "left stick"
+    },
+    {
+      "action": "Look / zoom",
+      "keyboard": "mouse drag / wheel",
+      "touch": "drag right half"
+    },
+    {
+      "action": "Sprint",
+      "keyboard": "Shift",
+      "touch": "RUN"
+    },
+    {
+      "action": "Hop",
+      "keyboard": "Space",
+      "touch": "HOP"
+    },
+    {
+      "action": "Thump (stun nearby enemies)",
+      "keyboard": "E or F",
+      "touch": "THUMP"
+    },
+    {
+      "action": "Pause / mute",
+      "keyboard": "P or Esc / M",
+      "touch": "-"
+    }
+  ],
+  "tools": [
+    {
+      "path": "tools/3d/glb-inspect.mjs",
+      "what": "GLB parts, bbox, materials, skins/animations"
+    },
+    {
+      "path": "tools/3d/three-node-loader.mjs",
+      "what": "`node --import` hook resolving three like the browser import map"
+    },
+    {
+      "path": "tools/3d/group-to-glb.mjs",
+      "what": "three.js Group to GLB in Node"
+    },
+    {
+      "path": "tools/3d/glb-roundtrip-check.mjs",
+      "what": "Parses GLBs with three’s GLTFLoader in Node"
+    },
+    {
+      "path": "tools/3d/glb-preview.mjs",
+      "what": "Headless-Chrome preview PNGs of GLB files"
+    },
+    {
+      "path": "tools/3d/glb-shrink-textures.mjs",
+      "what": "Resizes and re-encodes a GLB’s embedded textures"
+    },
+    {
+      "path": "tools/export-creatures.mjs",
+      "what": "Exports Fox, raccoon, ferret, carrots and cone as GLB"
+    },
+    {
+      "path": "tools/botplay.mjs",
+      "what": "Headless bot plays every chapter (npm run verify)"
+    },
+    {
+      "path": "tools/shot.mjs",
+      "what": "Headless-Chrome screenshots of any page"
+    },
+    {
+      "path": "tools/build-pages.mjs",
+      "what": "Assembles this GitHub Pages site"
+    }
+  ]
+}

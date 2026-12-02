@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Adventures of Dumb Bunny: a 3D browser game</title>
+<meta name="description" content="Open-world 3D cartoon adventure in your browser: Dumb Bunny vs radioactive carrots, Fencing Ferrets, Parkway Raccoons, an evil Fox and Perring Parkway Pete. No install.">
+<meta name="theme-color" content="#050811">
+<link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The Adventures of Dumb Bunny">
+<meta property="og:description" content="Open-world 3D browser adventure: dodge radioactive carrots, outfox the Fox, thump Perring Parkway Pete. Play free, no install.">
+<meta property="og:image" content="https://bsommers.github.io/adventures-of-dumb-bunny/assets/logo.png">
+<meta property="og:url" content="https://bsommers.github.io/adventures-of-dumb-bunny/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The Adventures of Dumb Bunny">
+<meta name="twitter:description" content="Open-world 3D browser adventure. Play free, no install.">
+<meta name="twitter:image" content="https://bsommers.github.io/adventures-of-dumb-bunny/assets/logo.png">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="top" aria-label="Sections"><div class="wrap">
+  <a class="brand" href="#top"><img src="assets/icon.svg" alt="">Dumb Bunny</a>
+  <a href="play/">Play</a><a href="#gallery">Gallery</a><a href="#explorer">Explorer</a><a href="#quickstart">Quickstart</a><a href="#docs">Docs</a>
+  <a href="https://github.com/bsommers/adventures-of-dumb-bunny">GitHub</a>
+</div></nav>
+<main id="main">
+<header class="hero wrap" id="top">
+  <img class="logo" src="assets/logo.svg" alt="The Adventures of Dumb Bunny: a plush bunny head and a glowing carrot" width="1200" height="630">
+  <h1>The Adventures of <em>Dumb Bunny</em></h1>
+  <p class="pitch">An open-world 3D cartoon adventure that runs in your browser. Eat the good carrots, dodge the <b>radioactive</b> ones, outfox the Fox and thump <b>Perring Parkway Pete</b>.</p>
+  <div class="counters" aria-label="Game at a glance">
+    <div class="counter"><b data-count="chapters">6</b><span>Chapters</span></div>
+    <div class="counter"><b data-count="characters">5</b><span>Characters</span></div>
+    <div class="counter"><b data-count="zones">5</b><span>Zones</span></div>
+  </div>
+  <div class="cta">
+    <a class="btn play" href="play/">Play in your browser</a>
+    <a class="btn boss" href="play/?autostart=1&amp;chapter=6">Jump to the boss fight</a>
+  </div>
+  <div class="cmd"><code id="qs">git clone https://github.com/bsommers/adventures-of-dumb-bunny.git &amp;&amp; cd adventures-of-dumb-bunny &amp;&amp; npm start</code><button type="button" class="copy" data-copy="#qs">Copy</button></div>
+  <div class="links"><a href="https://github.com/bsommers/adventures-of-dumb-bunny">GitHub repository</a><a href="#docs">Docs viewer</a><a href="?doc=README.md" data-md="README.md">Read the README</a></div>
+</header>
+
+<section class="wrap" id="gallery">
+  <h2>Gallery</h2><p class="sub">Click any image to zoom.</p>
+  <div class="gallery big">
+      <figure><button type="button"><img src="assets/gallery/title.jpg" alt="Title screen" loading="lazy"></button><figcaption>Title screen</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/meadow.jpg" alt="Mowed Meadow at golden hour" loading="lazy"></button><figcaption>Mowed Meadow at golden hour</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/forest.jpg" alt="Bramblewood Forest" loading="lazy"></button><figcaption>Bramblewood Forest</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/boss.jpg" alt="Perring Parkway Pete on his Parkway" loading="lazy"></button><figcaption>Perring Parkway Pete on his Parkway</figcaption></figure>
+  </div>
+  <div class="gallery">
+      <figure><button type="button"><img src="assets/gallery/dumb-bunny.png" alt="Dumb Bunny" loading="lazy"></button><figcaption>Dumb Bunny</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/perring-parkway-pete.png" alt="Perring Parkway Pete" loading="lazy"></button><figcaption>Perring Parkway Pete</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/fox.png" alt="The Fox" loading="lazy"></button><figcaption>The Fox</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/parkway-raccoon.png" alt="Parkway Raccoon" loading="lazy"></button><figcaption>Parkway Raccoon</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/fencing-ferret.png" alt="Fencing Ferret" loading="lazy"></button><figcaption>Fencing Ferret</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/carrot-good.png" alt="Good carrot" loading="lazy"></button><figcaption>Good carrot</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/carrot-golden.png" alt="Golden Carrot" loading="lazy"></button><figcaption>Golden Carrot</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/carrot-radioactive.png" alt="Radioactive carrot (do not eat)" loading="lazy"></button><figcaption>Radioactive carrot (do not eat)</figcaption></figure>
+      <figure><button type="button"><img src="assets/gallery/traffic-cone.png" alt="Traffic cone (hop it)" loading="lazy"></button><figcaption>Traffic cone (hop it)</figcaption></figure>
+  </div>
+</section>
+
+<section class="wrap" id="explorer">
+  <h2>Explorer</h2><p class="sub">Search characters, chapters, controls and tools. Generated from <code>src/core/defs.js</code>. <span id="ex-n"></span></p>
+  <input class="search" id="ex-q" type="search" placeholder="Search: fox, boss, sprint, glb..." aria-label="Search the catalog" autocomplete="off">
+  <div class="pills" id="ex-pills" role="group" aria-label="Category"></div>
+  <div class="grid" id="ex-list" aria-live="polite"></div>
+</section>
+
+<section class="wrap" id="quickstart">
+  <h2>Quickstart</h2><p class="sub">Node 18+ for the dev server and tools; any WebGL2 browser. No install, no build.</p>
+      <div class="recipe"><h3>Play locally</h3><div class="cmd"><code id="r1"><pre style="margin:0">git clone https://github.com/bsommers/adventures-of-dumb-bunny.git
+cd adventures-of-dumb-bunny
+npm start    # http://127.0.0.1:4781/</pre></code><button type="button" class="copy" data-copy="#r1">Copy</button></div></div>
+      <div class="recipe"><h3>Play on your LAN (phones, touch controls)</h3><div class="cmd"><code id="r2"><pre style="margin:0">npm run lan    # game + swarm tracker on your LAN address
+npm run lan:stop</pre></code><button type="button" class="copy" data-copy="#r2">Copy</button></div></div>
+      <div class="recipe"><h3>Tests and full verification</h3><div class="cmd"><code id="r3"><pre style="margin:0">npm test          # unit/system tests
+npm run verify    # lint + tests + bot plays every chapter</pre></code><button type="button" class="copy" data-copy="#r3">Copy</button></div></div>
+      <div class="recipe"><h3>Bot autoplay URL</h3><div class="cmd"><code id="r4"><pre style="margin:0">http://127.0.0.1:4781/?autostart=1&seed=1&bot=1&chapter=6</pre></code><button type="button" class="copy" data-copy="#r4">Copy</button></div></div>
+      <div class="recipe"><h3>Export the creatures as GLB</h3><div class="cmd"><code id="r5"><pre style="margin:0">npm run export:creatures
+npm run previews</pre></code><button type="button" class="copy" data-copy="#r5">Copy</button></div></div>
+      <div class="recipe"><h3>Preview this site locally</h3><div class="cmd"><code id="r6"><pre style="margin:0">npm run pages    # builds out/pages and serves it</pre></code><button type="button" class="copy" data-copy="#r6">Copy</button></div></div>
+  <p class="sub">URL options: <code>?autostart=1&amp;seed=N</code> skips the title, <code>&amp;bot=1</code> lets the autopilot play, <code>&amp;chapter=N</code> jumps to a chapter, <code>&amp;q=low|med|high</code> forces graphics quality.</p>
+</section>
+
+<section class="wrap" id="docs">
+  <h2>Documentation hub</h2><p class="sub">Rendered right here (GitHub-flavoured Markdown, sanitized). Every document can be downloaded raw.</p>
+  <div class="grid">
+      <article class="card"><span class="tag">README.md</span><h3>README</h3><p>Story, controls, how to run, tools made for this game.</p>
+        <a class="btn sm" href="?doc=README.md" data-md="README.md">Read here</a>
+        <a class="btn sm" href="md/README.md" download="README.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/adventures-of-dumb-bunny/main/README.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">ARCHITECTURE.md</span><h3>ARCHITECTURE</h3><p>The binding contract between sim, renderer, characters and UI.</p>
+        <a class="btn sm" href="?doc=ARCHITECTURE.md" data-md="ARCHITECTURE.md">Read here</a>
+        <a class="btn sm" href="md/ARCHITECTURE.md" download="ARCHITECTURE.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/adventures-of-dumb-bunny/main/ARCHITECTURE.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">BOTPLAY.md</span><h3>BOTPLAY</h3><p>Headless autopilot: how the bot plays every chapter and what verify checks.</p>
+        <a class="btn sm" href="?doc=docs/BOTPLAY.md" data-md="docs/BOTPLAY.md">Read here</a>
+        <a class="btn sm" href="md/docs/BOTPLAY.md" download="BOTPLAY.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/adventures-of-dumb-bunny/main/docs/BOTPLAY.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">LEARNINGS.md</span><h3>LEARNINGS</h3><p>What the build taught us, to feed back into game-factory.</p>
+        <a class="btn sm" href="?doc=docs/LEARNINGS.md" data-md="docs/LEARNINGS.md">Read here</a>
+        <a class="btn sm" href="md/docs/LEARNINGS.md" download="LEARNINGS.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/adventures-of-dumb-bunny/main/docs/LEARNINGS.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">sim.md</span><h3>Swarm report: sim</h3><p>Deterministic simulation agent.</p>
+        <a class="btn sm" href="?doc=docs/swarm/reports/sim.md" data-md="docs/swarm/reports/sim.md">Read here</a>
+        <a class="btn sm" href="md/docs/swarm/reports/sim.md" download="sim.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/adventures-of-dumb-bunny/main/docs/swarm/reports/sim.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">world.md</span><h3>Swarm report: world</h3><p>World renderer agent.</p>
+        <a class="btn sm" href="?doc=docs/swarm/reports/world.md" data-md="docs/swarm/reports/world.md">Read here</a>
+        <a class="btn sm" href="md/docs/swarm/reports/world.md" download="world.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/adventures-of-dumb-bunny/main/docs/swarm/reports/world.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">chars.md</span><h3>Swarm report: characters</h3><p>Characters agent.</p>
+        <a class="btn sm" href="?doc=docs/swarm/reports/chars.md" data-md="docs/swarm/reports/chars.md">Read here</a>
+        <a class="btn sm" href="md/docs/swarm/reports/chars.md" download="chars.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/adventures-of-dumb-bunny/main/docs/swarm/reports/chars.md">GitHub raw</a></article>
+      <article class="card"><span class="tag">ui.md</span><h3>Swarm report: UI and audio</h3><p>UI / audio agent.</p>
+        <a class="btn sm" href="?doc=docs/swarm/reports/ui.md" data-md="docs/swarm/reports/ui.md">Read here</a>
+        <a class="btn sm" href="md/docs/swarm/reports/ui.md" download="ui.md">Download raw .md</a>
+        <a class="btn sm" href="https://raw.githubusercontent.com/bsommers/adventures-of-dumb-bunny/main/docs/swarm/reports/ui.md">GitHub raw</a></article>
+  </div>
+  <div class="viewer" id="md-viewer" hidden>
+    <div class="bar"><strong id="md-title"></strong>
+      <a class="btn sm" id="md-download" href="#" download>Download raw .md</a>
+      <a class="btn sm" id="md-raw" href="#">GitHub raw</a>
+      <a class="btn sm" id="md-github" href="#">View on GitHub</a>
+      <button class="btn sm" id="md-close" type="button">Close</button></div>
+    <article class="md" id="md-body"></article>
+  </div>
+</section>
+</main>
+
+<dialog id="lightbox" aria-label="Image preview"><img alt=""><p></p><button class="btn sm close" type="button">Close</button></dialog>
+<footer><div class="wrap">MIT licensed. 3D by <a href="https://threejs.org/">three.js</a> (MIT). Built with <a href="https://github.com/bsommers/game-factory">game-factory</a>.
+  <br><a href="https://github.com/bsommers/adventures-of-dumb-bunny">Source on GitHub</a> &middot; <a href="https://bsommers.github.io/dumb-bunny/">Meet the real Dumb Bunny</a></div></footer>
+<script type="module" src="assets/js/site.js"></script>
+</body>
+</html>
